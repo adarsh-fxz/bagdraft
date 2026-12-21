@@ -1,0 +1,53 @@
+import Link from "next/link";
+
+const PIECES = [
+  {
+    title: "Seats and money stay on Solana",
+    body: "Buy-ins go into a vault owned by the room. It never leaves Solana, and only the payout instruction can move it.",
+  },
+  {
+    title: "The room moves to an Ephemeral Rollup",
+    body: "Once all six seats are taken, the room is delegated to a MagicBlock Ephemeral Rollup. Every pick there is free and lands in milliseconds, with no wallet popups.",
+  },
+  {
+    title: "VRF deals the pack",
+    body: "MagicBlock VRF supplies the randomness that picks six tokens from each tier and sets the draft order. Nobody, including us, can choose the deal.",
+  },
+  {
+    title: "A crank runs the clock",
+    body: "A Hydra crank calls the room every half second. It picks for bots and for anyone who runs out of time, rings the opening bell, and rings the final bell. There is no game server.",
+  },
+  {
+    title: "The oracle scores the bags",
+    body: "At each bell the program reads every drafted token from the MagicBlock Pricing Oracle on the rollup, which republishes Pyth Lazer prices. Scores are computed on-chain with integer math.",
+  },
+  {
+    title: "Results settle back to Solana",
+    body: "After the final bell the room is committed back to Solana, and the winner and runner-up are paid from the vault.",
+  },
+];
+
+export default function HowItWorksPage() {
+  return (
+    <main className="mx-auto max-w-3xl px-5 py-16">
+      <h1 className="font-display text-6xl font-black leading-none">How a room works</h1>
+      <p className="mt-4 text-lg text-mute">
+        Everything that decides a winner happens on-chain. Here is what runs where.
+      </p>
+      <ol className="mt-10 flex flex-col gap-8">
+        {PIECES.map((piece) => (
+          <li key={piece.title} className="border-l-4 border-line pl-5">
+            <h2 className="font-display text-3xl font-extrabold">{piece.title}</h2>
+            <p className="mt-2 text-mute">{piece.body}</p>
+          </li>
+        ))}
+      </ol>
+      <Link
+        href="/play"
+        className="mt-12 inline-block rounded-sm bg-gold px-6 py-3 font-display text-2xl font-black text-navy"
+      >
+        Play a room
+      </Link>
+    </main>
+  );
+}

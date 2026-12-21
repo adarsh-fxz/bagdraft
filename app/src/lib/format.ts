@@ -1,0 +1,51 @@
+import { TOKEN_DECIMALS } from "./chain";
+
+const usdFormat = new Intl.NumberFormat("en-US", {
+  minimumFractionDigits: 0,
+  maximumFractionDigits: 2,
+});
+
+/** Token base units to a dollar string, e.g. 20000000 → "$20". */
+export function usd(units: bigint | number): string {
+  return `$${usdFormat.format(Number(units) / 10 ** TOKEN_DECIMALS)}`;
+}
+
+/** Parts per million to a signed percentage, e.g. 12345 → "+1.23%". */
+export function pct(ppm: number, digits = 2): string {
+  const rounded = (ppm / 10_000).toFixed(digits);
+  const value = Number(rounded);
+  const sign = value > 0 ? "+" : value < 0 ? "−" : "";
+  return `${sign}${Math.abs(value).toFixed(digits)}%`;
+}
+
+/** Color class for a change in ppm, consistent with what `pct` displays. */
+export function trend(ppm: number, digits = 2): "text-gain" | "text-loss" | "text-mute" {
+  const value = Number((ppm / 10_000).toFixed(digits));
+  return value > 0 ? "text-gain" : value < 0 ? "text-loss" : "text-mute";
+}
+
+/** Price with significant digits that suit its magnitude, using subscript zeros for tiny prices. */
+export function price(value: number): string {
+  if (!Number.isFinite(value) || value <= 0) return "–";
+  if (value >= 1000) return `$${Math.round(value).toLocaleString("en-US")}`;
+  if (value >= 1) return `$${value.toFixed(2)}`;
+  if (value >= 0.01) return `$${value.toFixed(4)}`;
+  const zeros = Math.floor(-Math.log10(value));
+  const significant = Math.round(value * 10 ** (zeros + 3));
+  const subscript = String(zeros)
+    .split("")
+    .map((digit) => "₀₁₂₃₄₅₆₇₈₉"[Number(digit)])
+    .join("");
+  return `$0.0${subscript}${significant}`;
+}
+
+export function shortKey(key: { toBase58(): string }): string {
+  const text = key.toBase58();
+  return `${text.slice(0, 4)}…${text.slice(-4)}`;
+}
+
+/** Seconds as m:ss. */
+export function clock(seconds: number): string {
+  const s = Math.max(0, Math.ceil(seconds));
+  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
+}

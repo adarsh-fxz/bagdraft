@@ -157,6 +157,3 @@ Devnet only, test funds only, not audited. Before mainnet: an audit, the upgrade
 multisig, a refund path for rooms that never fill or never get a VRF callback, and geofencing
 where real-money contests are restricted.
 
-## License
-
-[MIT](LICENSE)

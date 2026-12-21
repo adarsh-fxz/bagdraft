@@ -3,7 +3,6 @@ name = "bagdraft"
 version = "0.1.0"
 description = "Fantasy snake draft of real tokens on MagicBlock Ephemeral Rollups"
 edition = "2021"
-license = "MIT"
 
 [lib]
 crate-type = ["cdylib", "lib"]

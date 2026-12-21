@@ -25,7 +25,7 @@ const STEPS = [
   },
   {
     title: "The draft",
-    body: "Snake draft, three rounds, ten seconds a pick. The order reverses every round.",
+    body: "Snake draft, three rounds, ten seconds a pick. Seal one pick as captain: its move counts twice, and nobody sees it until the final bell.",
   },
   {
     title: "The race",

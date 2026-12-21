@@ -6,8 +6,8 @@ const PIECES = [
     body: "Buy-ins go into a vault owned by the room. It never leaves Solana, and only the payout instruction can move it.",
   },
   {
-    title: "The room moves to an Ephemeral Rollup",
-    body: "Once all six seats are taken, the room is delegated to a MagicBlock Ephemeral Rollup. Every pick there is free and lands in milliseconds, with no wallet popups.",
+    title: "The room moves to a private rollup",
+    body: "Once all six seats are taken, the room is delegated to a MagicBlock Private Ephemeral Rollup, which runs inside a TEE. Every pick there is free and lands in milliseconds, with no wallet popups.",
   },
   {
     title: "VRF deals the pack",
@@ -16,6 +16,10 @@ const PIECES = [
   {
     title: "A crank runs the clock",
     body: "A Hydra crank calls the room every half second. It picks for bots and for anyone who runs out of time, rings the opening bell, and rings the final bell. There is no game server.",
+  },
+  {
+    title: "Captains stay sealed",
+    body: "Each player seals one of their picks as captain, and its move counts twice. Captains live in an account with a private permission that has no members, so the TEE refuses every read of it, including ours. Only the program reads it, at the final bell, when every captain is revealed.",
   },
   {
     title: "The oracle scores the bags",

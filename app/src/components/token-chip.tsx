@@ -9,9 +9,11 @@ interface TokenChipProps {
   /** Return so far in ppm, shown when the bag is racing. */
   change?: number | null;
   size?: "sm" | "lg";
+  /** Marks the bag's captain, whose move counts twice. */
+  captain?: boolean;
 }
 
-export function TokenChip({ token, change, size = "sm" }: TokenChipProps) {
+export function TokenChip({ token, change, size = "sm", captain = false }: TokenChipProps) {
   const entry = catalogToken(token);
   const tier = TIER_STYLE[entry.tier];
   return (
@@ -21,6 +23,14 @@ export function TokenChip({ token, change, size = "sm" }: TokenChipProps) {
       }`}
     >
       <span className="font-display font-extrabold tracking-wide">{entry.symbol}</span>
+      {captain && (
+        <span
+          className="rounded-sm bg-gold px-1 font-display text-sm font-black text-navy"
+          title="Captain: this move counts twice"
+        >
+          ×2
+        </span>
+      )}
       {change != null && (
         <span className={`tabular font-sans text-sm font-medium ${trend(change)}`}>
           {pct(change)}

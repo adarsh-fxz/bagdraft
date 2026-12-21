@@ -1,4 +1,13 @@
-import { type RoomAccount, SEATS, isBot, pickReturnPpm, seatSlots, toBigInt } from "@bagdraft/sdk";
+import {
+  type RoomAccount,
+  SEATS,
+  isBot,
+  pickReturnPpm,
+  revealedCaptain,
+  roomState,
+  seatSlots,
+  toBigInt,
+} from "@bagdraft/sdk";
 import type { PublicKey } from "@solana/web3.js";
 
 import { TokenChip } from "@/components/token-chip";
@@ -11,19 +20,34 @@ interface StandingsProps {
   me: PublicKey | null;
   /** Raw price per pack slot to score against: live prices, or the recorded exit prices. */
   prices: readonly (bigint | null)[];
+  /** The viewer's own sealed captain, shown as theirs before the reveal. */
+  mySealedCaptain?: number | null;
 }
 
-/** Every bag ranked by return, with each pick's own move. */
-export function Standings({ room, me, prices }: StandingsProps) {
+/**
+ * Every bag ranked by return, with each pick's own move. Captains count twice once
+ * revealed at the final bell; after it, totals are the scores recorded on-chain.
+ */
+export function Standings({ room, me, prices, mySealedCaptain = null }: StandingsProps) {
+  const final = roomState(room) === "ended" || roomState(room) === "settled";
   const rows = Array.from({ length: SEATS }, (_, seat) => {
+    const captain = revealedCaptain(room, seat);
     const picks = seatSlots(room, seat).map((slot) => {
       const exit = prices[slot];
       const change = exit == null ? null : pickReturnPpm(toBigInt(room.entryPrices[slot]!), exit);
-      return { slot, change };
+      return { slot, change, captain: captain === slot };
     });
-    const total = picks.reduce((sum, pick) => sum + (pick.change ?? 0), 0);
+    const total = final
+      ? Number(toBigInt(room.scores[seat]!))
+      : picks.reduce((sum, pick) => sum + (pick.change ?? 0), 0);
     return { seat, picks, total };
-  }).sort((a, b) => b.total - a.total);
+  }).sort((a, b) =>
+    final
+      ? Number(b.seat === room.winner) - Number(a.seat === room.winner) ||
+        Number(b.seat === room.runnerUp) - Number(a.seat === room.runnerUp) ||
+        b.total - a.total
+      : b.total - a.total,
+  );
 
   return (
     <ol className="divide-y divide-line border-y border-line">
@@ -44,7 +68,12 @@ export function Standings({ room, me, prices }: StandingsProps) {
             </span>
             <span className="flex flex-wrap gap-x-6 gap-y-2">
               {row.picks.map((pick) => (
-                <TokenChip key={pick.slot} token={room.pack[pick.slot]!} change={pick.change} />
+                <TokenChip
+                  key={pick.slot}
+                  token={room.pack[pick.slot]!}
+                  change={pick.change}
+                  captain={pick.captain || (mine && pick.slot === mySealedCaptain)}
+                />
               ))}
             </span>
             <span

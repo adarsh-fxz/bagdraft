@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  CAPTAIN_LOCK_SECONDS,
   PACK_PER_TIER,
   PACK_SIZE,
   type RoomSnapshot,
@@ -25,6 +26,7 @@ import { send } from "@/lib/rollup";
 import { TIER_STYLE } from "@/lib/tiers";
 
 import { BigBoard } from "./big-board";
+import { CaptainPicker } from "./captain-picker";
 import { seatLabel } from "./seats";
 
 interface DraftPhaseProps {
@@ -45,7 +47,8 @@ export function DraftPhase({ room, keypair }: DraftPhaseProps) {
   const myTurn = onClock !== null && onClock === mySeat;
   const allowance =
     onClock !== null && isBot(account, onClock) ? account.botPickSeconds : account.pickSeconds;
-  const remaining = allowance - (now - Number(toBigInt(account.turnStartedAt)));
+  const turnStartedAt = Number(toBigInt(account.turnStartedAt));
+  const remaining = allowance - (now - turnStartedAt);
   const draftDone = account.pickNo >= PACK_SIZE;
 
   const drafterOf = (slot: number): number | null => {
@@ -81,7 +84,18 @@ export function DraftPhase({ room, keypair }: DraftPhaseProps) {
         }`}
       >
         {draftDone ? (
-          <p className="font-display text-4xl font-black">Draft complete. Opening bell next.</p>
+          <>
+            <div>
+              <p className="text-sm text-mute">Draft complete</p>
+              <p className="font-display text-5xl font-black">Last call for captains</p>
+            </div>
+            <div className="ml-auto text-right">
+              <p className="tabular font-display text-6xl font-black">
+                {Math.max(0, Math.ceil(CAPTAIN_LOCK_SECONDS - (now - turnStartedAt)))}
+              </p>
+              <p className="text-sm text-mute">seconds to the opening bell</p>
+            </div>
+          </>
         ) : (
           <>
             <div>
@@ -108,6 +122,8 @@ export function DraftPhase({ room, keypair }: DraftPhaseProps) {
         )}
       </section>
       {error && <p className="text-loss">{error}</p>}
+
+      <CaptainPicker room={room} keypair={keypair} />
 
       <section aria-label="The pack">
         <h2 className="font-display text-3xl font-extrabold">The pack</h2>

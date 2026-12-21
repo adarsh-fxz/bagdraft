@@ -63,6 +63,9 @@ export function ResultsPhase({ room, me }: ResultsPhaseProps) {
       </section>
 
       <Standings room={account} me={me} prices={exitPrices} />
+      <p className="text-sm text-mute">
+        Captains, marked ×2, were sealed on the private rollup and revealed at the final bell.
+      </p>
 
       <section className="text-sm text-mute">
         <h2 className="mb-2 font-display text-2xl font-extrabold text-chalk">Check this room</h2>

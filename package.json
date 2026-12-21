@@ -7,6 +7,8 @@
   },
   "scripts": {
     "dev": "pnpm --filter @bagdraft/app dev",
+    "build:program": "anchor build && pnpm sync:idl",
+    "sync:idl": "cp target/idl/bagdraft.json target/types/bagdraft.ts packages/sdk/src/idl/",
     "build": "pnpm -r build",
     "typecheck": "pnpm -r typecheck",
     "test": "pnpm -r test",

@@ -29,7 +29,7 @@ export interface Cluster {
 
 export const DEVNET: Cluster = {
   name: "devnet",
-  baseRpc: "https://api.devnet.solana.com",
+  baseRpc: "https://rpc.magicblock.app/devnet",
   erRpc: "https://devnet-as.magicblock.app",
   erWs: "wss://devnet-as.magicblock.app",
   validator: new PublicKey("MAS1Dt9qreoRMQ14YQuhg8UTZMMzDdKhmkZMECCzk57"),

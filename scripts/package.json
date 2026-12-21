@@ -6,9 +6,12 @@
   "scripts": {
     "typecheck": "tsc --noEmit",
     "gen:catalog": "tsx src/gen-catalog.ts",
-    "check:feeds": "tsx src/check-feeds.ts"
+    "check:feeds": "tsx src/check-feeds.ts",
+    "setup:devnet": "tsx src/setup-devnet.ts",
+    "smoke": "tsx src/smoke.ts"
   },
   "dependencies": {
+    "@anchor-lang/core": "1.2.2",
     "@bagdraft/sdk": "workspace:*",
     "@solana/spl-token": "0.4.15",
     "@solana/web3.js": "1.99.0"

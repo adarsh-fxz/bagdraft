@@ -13,8 +13,14 @@ export const DELEGATION_PROGRAM_ID = new PublicKey("DELeGGvXpWV2fqJUhqcF5ZSYMS4J
 export const SEATS = 6;
 export const ROUNDS = 3;
 export const PACK_SIZE = SEATS * ROUNDS;
+export const TIER_COUNT = 3;
+/** The pack is dealt evenly from each tier and grouped by tier. */
+export const PACK_PER_TIER = PACK_SIZE / TIER_COUNT;
 /** Marks an empty pick or seat in room arrays. */
 export const EMPTY = 255;
+/** Pot split in basis points; the house keeps the rest. Mirrors the program. */
+export const WINNER_SHARE_BPS = 7_000n;
+export const RUNNER_UP_SHARE_BPS = 2_500n;
 /** Scores are bag returns in parts per million. */
 export const SCORE_SCALE = 1_000_000;
 

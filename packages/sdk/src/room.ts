@@ -4,7 +4,14 @@
 import type { BN, IdlAccounts } from "@anchor-lang/core";
 import type { PublicKey } from "@solana/web3.js";
 
-import { EMPTY, PACK_SIZE, SCORE_SCALE, SEATS } from "./constants";
+import {
+  EMPTY,
+  PACK_SIZE,
+  RUNNER_UP_SHARE_BPS,
+  SCORE_SCALE,
+  SEATS,
+  WINNER_SHARE_BPS,
+} from "./constants";
 import type { Bagdraft } from "./idl/bagdraft";
 
 export type RoomAccount = IdlAccounts<Bagdraft>["room"];
@@ -75,4 +82,14 @@ export function bagScores(room: RoomAccount, livePrices?: readonly (bigint | nul
     scores[seat]! += pickReturnPpm(entry, exit);
   });
   return scores;
+}
+
+/** Pot of a full room and its split, with the same rounding as the program. */
+export function payouts(room: RoomAccount): { pot: bigint; winner: bigint; runnerUp: bigint } {
+  const pot = toBigInt(room.buyIn) * BigInt(SEATS);
+  return {
+    pot,
+    winner: (pot * WINNER_SHARE_BPS) / 10_000n,
+    runnerUp: (pot * RUNNER_UP_SHARE_BPS) / 10_000n,
+  };
 }

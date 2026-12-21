@@ -105,6 +105,16 @@ pub mod bagdraft {
         instructions::finalize(ctx)
     }
 
+    /// ER. Calls off a room whose deal never landed and returns it to Solana.
+    pub fn abort_room(ctx: Context<AbortRoom>) -> Result<()> {
+        instructions::abort_room(ctx)
+    }
+
+    /// Base. Cancels an unfilled room, or refunds an aborted one.
+    pub fn refund<'info>(ctx: Context<'info, Refund<'info>>) -> Result<()> {
+        instructions::refund(ctx)
+    }
+
     /// Base. Pays out the pot.
     pub fn settle(ctx: Context<Settle>) -> Result<()> {
         instructions::settle(ctx)

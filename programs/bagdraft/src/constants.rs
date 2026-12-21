@@ -37,6 +37,11 @@ pub const MAX_MATCH_SECONDS: u32 = 86_400;
 /// Seconds after the last pick for sealing a captain before the opening bell.
 pub const CAPTAIN_LOCK_SECONDS: i64 = 10;
 
+/// Seconds after the fill window when anyone, not only the host, may cancel an unfilled room.
+pub const ABANDON_SECONDS: i64 = 600;
+/// Seconds a deal may stay pending before anyone may abort the room.
+pub const ABORT_DEAL_SECONDS: i64 = 120;
+
 /// A deal request can be retried once it has been pending this long.
 pub const DEAL_RETRY_SECONDS: i64 = 30;
 

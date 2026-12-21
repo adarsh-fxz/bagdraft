@@ -55,6 +55,8 @@ pub enum RoomState {
     Ended,
     /// Payouts sent on Solana.
     Settled,
+    /// Called off before the draft; buy-ins are refundable on Solana.
+    Cancelled,
 }
 
 #[account]

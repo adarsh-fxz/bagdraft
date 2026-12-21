@@ -38,6 +38,10 @@ pub enum BagdraftError {
     WrongPayoutAccount,
     #[msg("The house vault cannot cover the bot seats")]
     HouseUnderfunded,
+    #[msg("Only the host can cancel the room this early")]
+    CancelTooEarly,
+    #[msg("The deal is still within its retry window")]
+    AbortTooEarly,
     #[msg("Arithmetic overflow")]
     Overflow,
 }

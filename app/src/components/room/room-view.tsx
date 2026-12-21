@@ -29,7 +29,9 @@ export function RoomView({ id }: { id: bigint }) {
 
   if (!room) {
     return (
-      <p className="py-20 text-mute">{error ? `Room ${id} was not found.` : "Loading the room…"}</p>
+      <p className="py-20 text-mute">
+        {error?.includes("does not exist") ? `Room ${id} does not exist.` : "Loading the room…"}
+      </p>
     );
   }
 
@@ -52,6 +54,15 @@ export function RoomView({ id }: { id: bigint }) {
       {state === "drafting" && <DraftPhase room={room} keypair={keypair} />}
       {state === "live" && <RacePhase room={room} me={me} />}
       {(state === "ended" || state === "settled") && <ResultsPhase room={room} me={me} />}
+      {state === "cancelled" && (
+        <section className="py-16">
+          <p className="font-display text-5xl font-black">Room called off</p>
+          <p className="mt-3 max-w-xl text-mute">
+            Every buy-in goes back to its owner: players get theirs in test dollars, and the house
+            takes back what it put in for bots.
+          </p>
+        </section>
+      )}
     </div>
   );
 }

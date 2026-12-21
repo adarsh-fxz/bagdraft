@@ -29,6 +29,10 @@ const PIECES = [
     title: "Results settle back to Solana",
     body: "After the final bell the room is committed back to Solana, and the winner and runner-up are paid from the vault.",
   },
+  {
+    title: "Rooms that cannot finish refund",
+    body: "The host can call off a room before it fills, and anyone can once it has sat unfilled for ten minutes. If the randomness never arrives, anyone can abort the room after two minutes. Either way every buy-in goes back to its owner.",
+  },
 ];
 
 export default function HowItWorksPage() {

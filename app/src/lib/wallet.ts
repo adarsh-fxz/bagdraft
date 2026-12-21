@@ -3,6 +3,8 @@
 import { Keypair } from "@solana/web3.js";
 import { create } from "zustand";
 
+import { useRollup } from "./rollup";
+
 const STORAGE_KEY = "bagdraft.player-key";
 
 /**
@@ -25,13 +27,15 @@ function loadOrCreate(): Keypair {
 
 interface WalletState {
   keypair: Keypair | null;
-  /** Creates or restores the key. Call from an effect; it needs `window`. */
+  /** Creates or restores the key and signs in to the rollup. Call from an effect. */
   load: () => void;
 }
 
 export const useWallet = create<WalletState>((set, get) => ({
   keypair: null,
   load: () => {
-    if (!get().keypair) set({ keypair: loadOrCreate() });
+    const keypair = get().keypair ?? loadOrCreate();
+    if (!get().keypair) set({ keypair });
+    void useRollup.getState().connect(keypair);
   },
 }));

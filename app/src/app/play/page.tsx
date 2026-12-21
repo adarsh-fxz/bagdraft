@@ -14,8 +14,9 @@ import { useCallback, useEffect, useState } from "react";
 
 import { useBalances } from "@/hooks/use-balances";
 import { useConfig } from "@/hooks/use-config";
-import { baseConnection, client, send } from "@/lib/chain";
+import { baseConnection, client } from "@/lib/chain";
 import { usd } from "@/lib/format";
+import { send } from "@/lib/rollup";
 import { useWallet } from "@/lib/wallet";
 
 const MATCH_LENGTHS = [
@@ -47,15 +48,20 @@ export default function PlayPage() {
     const ids: bigint[] = [];
     for (let id = next - 1n; id >= 0n && ids.length < RECENT_ROOMS; id--) ids.push(id);
     const infos = await baseConnection.getMultipleAccountsInfo(ids.map((id) => roomPda(id)));
-    setRooms(
-      ids.map((id, index) => {
-        const info = infos[index];
-        if (info?.owner.equals(PROGRAM_ID)) {
-          return { id, account: client.decodeRoom(info.data), inPlay: false };
+    const listings: Listing[] = [];
+    ids.forEach((id, index) => {
+      const info = infos[index];
+      if (info?.owner.equals(DELEGATION_PROGRAM_ID)) {
+        listings.push({ id, account: null, inPlay: true });
+      } else if (info?.owner.equals(PROGRAM_ID)) {
+        try {
+          listings.push({ id, account: client.decodeRoom(info.data), inPlay: false });
+        } catch {
+          // Rooms from an earlier account layout are not listed.
         }
-        return { id, account: null, inPlay: info?.owner.equals(DELEGATION_PROGRAM_ID) ?? false };
-      }),
-    );
+      }
+    });
+    setRooms(listings);
   }, []);
 
   useEffect(() => {
@@ -167,7 +173,9 @@ export default function PlayPage() {
                       ? `${account.seatCount} of ${SEATS} seated`
                       : state === "settled"
                         ? "Paid out"
-                        : "Finished"
+                        : state === "cancelled"
+                          ? "Called off"
+                          : "Finished"
                     : inPlay
                       ? "Drafting or racing"
                       : ""}

@@ -5,7 +5,8 @@ import type { Keypair } from "@solana/web3.js";
 import { useState } from "react";
 
 import { useNow } from "@/hooks/use-now";
-import { client, send } from "@/lib/chain";
+import { client } from "@/lib/chain";
+import { send } from "@/lib/rollup";
 import { usd } from "@/lib/format";
 
 import { seatLabel } from "./seats";

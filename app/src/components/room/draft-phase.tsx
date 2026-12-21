@@ -19,8 +19,9 @@ import { useState } from "react";
 
 import { useNow } from "@/hooks/use-now";
 import { usePrices } from "@/hooks/use-prices";
-import { client, send } from "@/lib/chain";
+import { client } from "@/lib/chain";
 import { price } from "@/lib/format";
+import { send } from "@/lib/rollup";
 import { TIER_STYLE } from "@/lib/tiers";
 
 import { BigBoard } from "./big-board";

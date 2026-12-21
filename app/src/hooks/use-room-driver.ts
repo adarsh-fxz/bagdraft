@@ -4,7 +4,8 @@ import { type ConfigAccount, type RoomSnapshot, SEATS, roomState, toBigInt } fro
 import type { Keypair, TransactionInstruction } from "@solana/web3.js";
 import { useEffect, useRef, useState } from "react";
 
-import { type Layer, client, send } from "@/lib/chain";
+import { type Layer, client } from "@/lib/chain";
+import { send } from "@/lib/rollup";
 
 /** Seconds before a pending VRF deal may be requested again (matches the program). */
 const DEAL_RETRY_SECONDS = 30;

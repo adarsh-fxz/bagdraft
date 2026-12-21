@@ -1,49 +1,43 @@
-import { BagdraftClient, DEVNET, sendInstructions, type RoomSnapshot } from "@bagdraft/sdk";
+import { BagdraftClient, DEVNET_TEE, sendInstructions } from "@bagdraft/sdk";
 import deployment from "@bagdraft/sdk/deployments/devnet.json";
 import { Connection, type Keypair, PublicKey, type TransactionInstruction } from "@solana/web3.js";
 
-export const cluster = DEVNET;
+/** Rooms run on MagicBlock's TEE rollup, which keeps sealed captains private. */
+export const cluster = DEVNET_TEE;
 
 export const baseConnection = new Connection(
   process.env.NEXT_PUBLIC_BASE_RPC || cluster.baseRpc,
   "confirmed",
 );
 
-export const erConnection = new Connection(cluster.erRpc, {
-  commitment: "confirmed",
-  wsEndpoint: cluster.erWs,
-});
-
-export const client = new BagdraftClient(baseConnection, erConnection, cluster);
+/**
+ * Client for Solana reads and for building instructions. Rollup reads need an
+ * authenticated connection; see `useRollup`.
+ */
+export const client = new BagdraftClient(
+  baseConnection,
+  new Connection(cluster.erRpc, "confirmed"),
+  cluster,
+);
 
 export const MINT = new PublicKey(deployment.mint);
 export const TOKEN_DECIMALS = 6;
 
 export type Layer = "base" | "er";
 
-/** Signs with the player's key and sends to Solana or to the rollup. */
-export function send(
-  layer: Layer,
+/** Signs with the player's key and sends to Solana or to the given rollup connection. */
+export function sendTo(
+  connection: Connection,
   instructions: TransactionInstruction[],
   signer: Keypair,
 ): Promise<string> {
-  return sendInstructions(layer === "base" ? baseConnection : erConnection, instructions, [signer]);
+  return sendInstructions(connection, instructions, [signer]);
 }
 
-export function explorerTx(signature: string, layer: Layer): string {
-  const custom =
-    layer === "er"
-      ? `cluster=custom&customUrl=${encodeURIComponent(cluster.erRpc)}`
-      : "cluster=devnet";
-  return `https://explorer.solana.com/tx/${signature}?${custom}`;
+export function sendBase(instructions: TransactionInstruction[], signer: Keypair) {
+  return sendTo(baseConnection, instructions, signer);
 }
 
-export function explorerAccount(address: PublicKey, layer: Layer = "base"): string {
-  const custom =
-    layer === "er"
-      ? `cluster=custom&customUrl=${encodeURIComponent(cluster.erRpc)}`
-      : "cluster=devnet";
-  return `https://explorer.solana.com/address/${address.toBase58()}?${custom}`;
+export function explorerAccount(address: PublicKey): string {
+  return `https://explorer.solana.com/address/${address.toBase58()}?cluster=devnet`;
 }
-
-export type { RoomSnapshot };

@@ -12,7 +12,7 @@ import {
   getAssociatedTokenAddressSync,
   mintTo,
 } from "@solana/spl-token";
-import { Connection } from "@solana/web3.js";
+import { Connection, Keypair } from "@solana/web3.js";
 
 import {
   BagdraftClient,
@@ -45,6 +45,8 @@ async function main(): Promise<void> {
   const faucet = faucetKeypair();
   const base = new Connection(process.env.BAGDRAFT_BASE_RPC ?? cluster.baseRpc, "confirmed");
   const er = teeConnection(cluster, await authenticateTee(cluster, admin));
+  // A fresh key with its own token reads the room the way any outsider could.
+  const outsider = teeConnection(cluster, await authenticateTee(cluster, Keypair.generate()));
   const client = new BagdraftClient(base, er, cluster);
   const config = await client.fetchConfig();
   const roomId = BigInt(config.nextRoomId.toString());
@@ -129,9 +131,17 @@ async function main(): Promise<void> {
         roomId,
         slot: sealed,
       });
-      step("seal_captain", `${symbol(room, sealed)} ${await send(er, [seal], [admin])}`);
-      const visible = (await er.getAccountInfo(sealsPda(room.address))) !== null;
-      step("seals read", visible ? "READABLE: privacy check failed" : "hidden from RPC");
+      const sealSignature = await send(er, [seal], [admin]);
+      step("seal_captain", `${symbol(room, sealed)} ${sealSignature}`);
+      const account = await outsider.getAccountInfo(sealsPda(room.address));
+      step("seals read", account ? "READABLE: privacy check failed" : "hidden from outsiders");
+      const transaction = await outsider.getTransaction(sealSignature, {
+        maxSupportedTransactionVersion: 1,
+      });
+      const data = transaction?.transaction.message.compiledInstructions.at(-1)?.data ?? [];
+      const logs = transaction?.meta?.logMessages ?? [];
+      const redacted = data.length === 0 && logs.length === 0;
+      step("seal tx read", redacted ? "data and logs redacted" : "READABLE: the slot is visible");
     }
     await sleep(400);
   }

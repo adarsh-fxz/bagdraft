@@ -1,0 +1,58 @@
+"use client";
+
+import { type RoomSnapshot, roomPda } from "@bagdraft/sdk";
+import { useEffect, useState } from "react";
+
+import { client, erConnection } from "@/lib/chain";
+
+const POLL_MS = 1_000;
+
+/**
+ * Live room state from whichever layer owns it. Polls, and while the room is on the
+ * rollup also subscribes to it, so picks show up as soon as they land.
+ */
+export function useRoom(id: bigint) {
+  const [room, setRoom] = useState<RoomSnapshot | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const delegated = room?.delegated ?? false;
+
+  useEffect(() => {
+    let cancelled = false;
+    const refresh = async () => {
+      try {
+        const snapshot = await client.fetchRoom(id);
+        if (!cancelled) {
+          setRoom(snapshot);
+          setError(null);
+        }
+      } catch (cause) {
+        if (!cancelled) setError(cause instanceof Error ? cause.message : String(cause));
+      }
+    };
+    void refresh();
+    const timer = setInterval(refresh, POLL_MS);
+    return () => {
+      cancelled = true;
+      clearInterval(timer);
+    };
+  }, [id]);
+
+  useEffect(() => {
+    if (!delegated) return;
+    const address = roomPda(id);
+    const subscription = erConnection.onAccountChange(
+      address,
+      (info) => {
+        setRoom((previous) =>
+          previous ? { ...previous, account: client.decodeRoom(info.data) } : previous,
+        );
+      },
+      { commitment: "confirmed" },
+    );
+    return () => {
+      void erConnection.removeAccountChangeListener(subscription);
+    };
+  }, [id, delegated]);
+
+  return { room, error };
+}

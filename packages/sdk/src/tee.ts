@@ -10,16 +10,27 @@ export interface TeeAuth {
   expiresAt: number;
 }
 
+const AUTH_ATTEMPTS = 3;
+const AUTH_RETRY_MS = 1_500;
+
 /**
  * Proves control of `keypair` to the TEE rollup and returns a read token. Every RPC
  * request to the TEE carries one; private accounts stay hidden from non-members.
+ * Retries a few times, since the challenge endpoint occasionally drops a connection.
  */
 export async function authenticateTee(cluster: Cluster, keypair: Keypair): Promise<TeeAuth> {
-  const auth = await getAuthToken(cluster.erRpc, keypair.publicKey, (message) =>
-    Promise.resolve(nacl.sign.detached(message, keypair.secretKey)),
-  );
-  const expiresAt = auth.expiresAt > 1e12 ? auth.expiresAt : auth.expiresAt * 1000;
-  return { token: auth.token, expiresAt };
+  for (let attempt = 1; ; attempt++) {
+    try {
+      const auth = await getAuthToken(cluster.erRpc, keypair.publicKey, (message) =>
+        Promise.resolve(nacl.sign.detached(message, keypair.secretKey)),
+      );
+      const expiresAt = auth.expiresAt > 1e12 ? auth.expiresAt : auth.expiresAt * 1000;
+      return { token: auth.token, expiresAt };
+    } catch (error) {
+      if (attempt >= AUTH_ATTEMPTS) throw error;
+      await new Promise((resolve) => setTimeout(resolve, AUTH_RETRY_MS * attempt));
+    }
+  }
 }
 
 /** A rollup connection authenticated with `auth`. */

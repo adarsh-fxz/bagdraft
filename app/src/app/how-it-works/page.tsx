@@ -6,6 +6,10 @@ const PIECES = [
     body: "Buy-ins go into a vault owned by the room. It never leaves Solana, and only the payout instruction can move it.",
   },
   {
+    title: "Your wallet signs once",
+    body: "Play with a key the page keeps in your browser, or link Phantom or Backpack. A wallet signs the buy-in and approves a one-hour session key, which signs every pick and captain seal, so the draft never stops for a popup.",
+  },
+  {
     title: "The room moves to a private rollup",
     body: "Once all six seats are taken, the room is delegated to a MagicBlock Private Ephemeral Rollup, which runs inside a TEE. Every pick there is free and lands in milliseconds, with no wallet popups.",
   },

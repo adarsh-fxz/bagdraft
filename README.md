@@ -7,14 +7,17 @@ final bell, and the best bag takes the pot.
 
 Built on Solana with MagicBlock's Private Ephemeral Rollup for Solana Blitz v11, _Play the Market_.
 
-**Play it:** [bagdraft.vercel.app](https://bagdraft.vercel.app) (Solana devnet, test dollars, no
-wallet extension needed)
+**Play it:** [bagdraft.vercel.app](https://bagdraft.vercel.app) (Solana devnet, test dollars; no
+wallet extension needed, or bring Phantom or Backpack)
 
 ## For judges: a 60-second check
 
 1. Open [bagdraft.vercel.app/play](https://bagdraft.vercel.app/play) and press **Get test funds**
    in the top bar. The page holds a devnet key in your browser and a faucet sends it test SOL and
    $200 in test dollars. The same key signs in to the private rollup; no popup is involved.
+   To use your own wallet instead, click the address in the top bar and choose Phantom or
+   Backpack: it is sent test funds and asked to approve one 1-hour session, and the session key
+   signs every pick from then on.
 2. Press **Open room**, then **Start now with bots**. House bots take the five empty seats. Within
    a few seconds the room moves to the rollup, VRF deals the pack, and the draft clock starts.
 3. Draft when the banner says **You. Pick a token.** Every pick is a free rollup transaction. If
@@ -99,7 +102,7 @@ There is no game server.
 | Hydra cranks                   | `start_draft` creates it, `tick` verifies it with `require_hydra_crank`, `finalize` cancels it           | The pick clock, bot picks, the lock window and both bells run on-chain without a server                                      |
 | Pricing Oracle                 | `read_price` in [`oracle.rs`](programs/bagdraft/src/oracle.rs)                                           | Entry and exit prices come from Pyth Lazer feeds republished on the rollup, checked for key, owner, posting and freshness    |
 | Commit and undelegate          | `finalize` and `abort_room`                                                                              | Final picks, prices, captains and ranks return to Solana before any money moves                                              |
-| Session keys                   | `pick` and `seal_captain` accept a `SessionTokenV2` as well as the player's own signature                | Lets wallet-extension players draft without a popup per pick; the web app currently signs with an in-browser key instead     |
+| Session keys                   | `pick` and `seal_captain` accept a `SessionTokenV2` as well as the player's own signature                | A wallet approves one 1-hour session; its key signs picks, captain seals and room steps, so the draft never waits on a popup |
 
 The program is Anchor 1.2.2 with `ephemeral-rollups-sdk` 0.20.1 against MagicBlock validator 2.x.
 
@@ -124,8 +127,14 @@ an auth token, so they are listed by signature.
 | Room and seals return to Solana    | Solana | [jEyWAhjo…](https://explorer.solana.com/tx/jEyWAhjohoCdnNTrNP3uZTyosGe81JwK6Gjzvmav4xk7R8tdHNC9dyeshFUAF4pKfs6DaoHDPCD3LJu6APxQ2Uz?cluster=devnet)  |
 | Pay winner, runner-up and house    | Solana | [2phLAf6P…](https://explorer.solana.com/tx/2phLAf6PTBvUDST8piGsD11dPsM8w9e5dTUSUGZzi9RfBybnQhAkpKAL5ubCVU1nuAD8nFaxthwVs4fmDEe19pX7?cluster=devnet) |
 
-Privacy, checked live by the smoke run with a fresh outsider key and its own TEE token, while the
-room was drafting:
+Room 11 was played the same way from a linked wallet. The wallet signed three transactions: the
+[1-hour session](https://explorer.solana.com/tx/66Dpbr7ejMretnsmpzAN1p3dCBJs85VRQA5YDXgnwg4ufrwid3cjfCwKfhNSs6jqrQWuAipAMU3Fb73pwx9QpXdg?cluster=devnet),
+[opening the room](https://explorer.solana.com/tx/2BVdSVdyra3HsALuGFcRX2zyWbjkZNmwY1pfT5yCufDugWj7PmhorZtpG58Sz8pCSfeKkWEWwGX33ggVJKqju6CU?cluster=devnet)
+and [seating the bots](https://explorer.solana.com/tx/2cUox4V2BYALWfz4nMnaoJ593dmKCQybXfJwUsoKKUJMn2qDVH9vtky51cSS671msJAh6hB9gcGsheGv98X43hG6?cluster=devnet).
+The session key signed everything after that, the pick and the sealed captain included.
+
+Privacy, checked live by the smoke run (which drafts through a session key) with a fresh outsider
+key and its own TEE token, while the room was drafting:
 
 - reading the seals account returns nothing;
 - fetching the seal transaction returns it with its instruction data and logs redacted;
@@ -183,5 +192,4 @@ pnpm --filter @bagdraft/scripts smoke          # play one full room end to end
 ## Status
 
 Devnet only, test funds only, not audited. Before mainnet: an audit, the upgrade authority on a
-multisig, wallet-extension sign-in with session keys, and geofencing where real-money contests are
-restricted.
+multisig, and geofencing where real-money contests are restricted.

@@ -27,9 +27,19 @@ export async function sendInstructions(
     lastValidBlockHeight,
   }).add(...instructions);
   transaction.sign(...signers);
-  const raw = transaction.serialize();
-  const signature = await connection.sendRawTransaction(raw);
+  const signature = await connection.sendRawTransaction(transaction.serialize());
+  return confirmSignature(connection, signature, lastValidBlockHeight);
+}
 
+/**
+ * Waits until `signature` is confirmed, or throws once it fails or its blockhash
+ * expires. Polls over HTTP; see `sendInstructions`.
+ */
+export async function confirmSignature(
+  connection: Connection,
+  signature: string,
+  lastValidBlockHeight: number,
+): Promise<string> {
   for (;;) {
     const { value } = await connection.getSignatureStatuses([signature]);
     const status = value[0];

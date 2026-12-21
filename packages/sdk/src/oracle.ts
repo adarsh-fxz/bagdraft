@@ -7,8 +7,9 @@ export const PRICE_ORACLE_PROGRAM_ID = new PublicKey("PriCems5tHihc6UDXDjzjeawom
 
 /** Feed PDA: `["price_feed", "pyth-lazer", <lazer id as a decimal string>]`. */
 export function feedAddress(lazerId: number): PublicKey {
+  const text = new TextEncoder();
   return PublicKey.findProgramAddressSync(
-    [Buffer.from("price_feed"), Buffer.from("pyth-lazer"), Buffer.from(String(lazerId))],
+    [text.encode("price_feed"), text.encode("pyth-lazer"), text.encode(String(lazerId))],
     PRICE_ORACLE_PROGRAM_ID,
   )[0];
 }

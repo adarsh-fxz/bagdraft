@@ -20,6 +20,9 @@ export function SiteHeader() {
           <Link href="/how-it-works" className="hover:text-chalk">
             How it works
           </Link>
+          <Link href="/stats" className="hover:text-chalk">
+            Stats
+          </Link>
         </nav>
         <div className="ml-auto">
           <WalletChip />

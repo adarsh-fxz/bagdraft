@@ -16,7 +16,8 @@ export interface Balances {
 
 /** SOL and test-stablecoin balances of `owner` on Solana. */
 export function useBalances(owner: PublicKey | null) {
-  const [balances, setBalances] = useState<Balances | null>(null);
+  const [state, setState] = useState<{ owner: string; balances: Balances } | null>(null);
+  const address = owner?.toBase58() ?? null;
 
   const refresh = useCallback(async () => {
     if (!owner) return;
@@ -25,7 +26,10 @@ export function useBalances(owner: PublicKey | null) {
       baseConnection.getBalance(owner),
       baseConnection.getTokenAccountBalance(tokenAccount).catch(() => null),
     ]);
-    setBalances({ lamports, tokens: BigInt(token?.value.amount ?? 0) });
+    setState({
+      owner: owner.toBase58(),
+      balances: { lamports, tokens: BigInt(token?.value.amount ?? 0) },
+    });
   }, [owner]);
 
   useEffect(() => {
@@ -34,5 +38,7 @@ export function useBalances(owner: PublicKey | null) {
     return () => clearInterval(timer);
   }, [refresh]);
 
+  // Never show one owner's balances under another's address while a refresh is in flight.
+  const balances = state && state.owner === address ? state.balances : null;
   return { balances, refresh };
 }

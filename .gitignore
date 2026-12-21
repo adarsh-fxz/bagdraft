@@ -21,6 +21,7 @@ keys/
 
 # Local-only notes and agent files
 CLAUDE.md
+AGENTS.md
 RESEARCH.md
 notes/
 .claude/

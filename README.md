@@ -143,6 +143,12 @@ key and its own TEE token, while the room was drafting:
 `pnpm --filter @bagdraft/scripts smoke` replays the whole lifecycle, including these checks, and
 prints every signature.
 
+The same lifecycle also runs in-process on MagicSVM (`pnpm test:magicsvm`, about two seconds): two
+humans and four bots buy in, the room and its seals are delegated, VRF deals, the test plays Hydra
+cranker, player A drafts and seals through a session key while player B times out and is
+auto-picked, and the oracle prices are set so that A wins only because the captain counts twice.
+The room commits back to Solana and settles 70/25/5 to the last unit with an empty vault.
+
 ## Devnet
 
 | What             | Address                                                                                                                                           |
@@ -161,6 +167,7 @@ prints every signature.
 | `packages/sdk`      | Typed TypeScript client: PDAs, instruction builders tagged by layer, TEE sign-in, room views that mirror the program's rules, the token catalog        |
 | `app`               | Next.js app: landing, lobby, the live room (draft board, captains, race, results), stats, share images and the faucet route                            |
 | `scripts`           | Catalog generation, feed and TEE checks, devnet setup and the end-to-end smoke run                                                                     |
+| `tests/magicsvm`    | In-process MagicSVM test of a full six-seat room, Solana and the rollup in one process, paying out to the last unit                                    |
 
 ## Run it
 
@@ -177,6 +184,7 @@ Program and tests:
 ```bash
 cargo test -p bagdraft           # draft, captain, scoring and payout rules
 pnpm --filter @bagdraft/sdk test # client rules match the program
+pnpm test:magicsvm               # a full room on MagicSVM: delegation, VRF, crank, seals, payout
 pnpm build:program               # anchor build, then sync the IDL into the SDK
 ```
 

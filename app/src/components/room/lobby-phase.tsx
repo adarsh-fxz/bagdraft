@@ -8,20 +8,20 @@ import {
   seatOf,
   toBigInt,
 } from "@bagdraft/sdk";
-import type { Keypair } from "@solana/web3.js";
+import type { PublicKey } from "@solana/web3.js";
 import { useState } from "react";
 
 import { useNow } from "@/hooks/use-now";
 import { client } from "@/lib/chain";
-import { send } from "@/lib/rollup";
 import { usd } from "@/lib/format";
+import { type Player, sendAsOwner } from "@/lib/wallet";
 
 import { seatLabel } from "./seats";
 
 interface LobbyPhaseProps {
   room: RoomSnapshot;
   config: ConfigAccount | null;
-  keypair: Keypair | null;
+  player: Player | null;
 }
 
 type Action = "join" | "bots" | "cancel";
@@ -33,41 +33,41 @@ const FAILURE: Record<Action, string> = {
 };
 
 /** Seats filling up. Anyone can join; the creator can start with bots at any time. */
-export function LobbyPhase({ room, config, keypair }: LobbyPhaseProps) {
+export function LobbyPhase({ room, config, player }: LobbyPhaseProps) {
   const { account } = room;
   const now = useNow(1_000);
   const [busy, setBusy] = useState<Action | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
 
-  const me = keypair?.publicKey ?? null;
+  const me = player?.authority ?? null;
   const seated = me ? seatOf(account, me) !== null : false;
   const isCreator = me !== null && account.creator.equals(me);
   const fillOpensIn = Number(toBigInt(account.fillDeadline)) - now;
   const canFill = account.seatCount < SEATS && (isCreator || fillOpensIn <= 0);
   const canCancel = isCreator || (seated && fillOpensIn + ABANDON_SECONDS <= 0);
 
-  const build = (kind: Action, payer: Keypair, settings: ConfigAccount) => {
+  const build = (kind: Action, owner: PublicKey, settings: ConfigAccount) => {
     switch (kind) {
       case "join":
-        return client.joinRoomIx({ player: payer.publicKey, roomId: room.id, mint: settings.mint });
+        return client.joinRoomIx({ player: owner, roomId: room.id, mint: settings.mint });
       case "bots":
         return client.fillWithBotsIx({
-          caller: payer.publicKey,
+          caller: owner,
           roomId: room.id,
           houseVault: settings.houseVault,
         });
       case "cancel":
-        return client.refundIx({ caller: payer.publicKey, room, config: settings });
+        return client.refundIx({ caller: owner, room, config: settings });
     }
   };
 
   const act = async (kind: Action) => {
-    if (!keypair || !config) return;
+    if (!player || !config) return;
     setBusy(kind);
     setError(null);
     try {
-      await send("base", [await build(kind, keypair, config)], keypair);
+      await sendAsOwner([await build(kind, player.authority, config)]);
     } catch {
       setError(FAILURE[kind]);
     } finally {

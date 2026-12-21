@@ -1,17 +1,17 @@
 "use client";
 
 import { type RoomSnapshot, catalogToken, seatOf, seatSlots } from "@bagdraft/sdk";
-import type { Keypair } from "@solana/web3.js";
 import { useState } from "react";
 
 import { useSealedCaptain } from "@/hooks/use-sealed-captain";
 import { client } from "@/lib/chain";
 import { send } from "@/lib/rollup";
 import { TIER_STYLE } from "@/lib/tiers";
+import { type Player, actingAs, sessionLive } from "@/lib/wallet";
 
 interface CaptainPickerProps {
   room: RoomSnapshot;
-  keypair: Keypair | null;
+  player: Player | null;
 }
 
 /**
@@ -19,27 +19,30 @@ interface CaptainPickerProps {
  * The choice lives in an account the TEE rollup will not show to anyone, so the room
  * learns every captain only at the final bell.
  */
-export function CaptainPicker({ room, keypair }: CaptainPickerProps) {
-  const me = keypair?.publicKey ?? null;
+export function CaptainPicker({ room, player }: CaptainPickerProps) {
+  const me = player?.authority ?? null;
   const seat = me ? seatOf(room.account, me) : null;
   const { slot: sealed, remember } = useSealedCaptain(room.id, me);
   const [pending, setPending] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
 
-  if (seat === null || !keypair) return null;
+  if (seat === null || !player) return null;
   const mine = seatSlots(room.account, seat);
 
   const seal = async (slot: number) => {
+    if (!sessionLive(player)) {
+      setError("Your wallet session ended. Renew it at the top of the page to seal a captain.");
+      return;
+    }
     setPending(slot);
     setError(null);
     try {
       const instruction = await client.sealCaptainIx({
-        signer: keypair.publicKey,
-        player: keypair.publicKey,
+        ...actingAs(player),
         roomId: room.id,
         slot,
       });
-      await send("er", [instruction], keypair);
+      await send("er", [instruction], player.signer);
       remember(slot);
     } catch {
       setError("Sealing failed. Try again before the opening bell.");

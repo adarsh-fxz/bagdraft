@@ -22,8 +22,8 @@ const STATUS: Record<string, string> = {
 export function RoomView({ id }: { id: bigint }) {
   const { room, error } = useRoom(id);
   const config = useConfig();
-  const { keypair, load } = useWallet();
-  const activity = useRoomDriver(room, config, keypair);
+  const { player, load } = useWallet();
+  const activity = useRoomDriver(room, config, player?.signer ?? null);
 
   useEffect(load, [load]);
 
@@ -36,7 +36,7 @@ export function RoomView({ id }: { id: bigint }) {
   }
 
   const state = roomState(room.account);
-  const me = keypair?.publicKey ?? null;
+  const me = player?.authority ?? null;
 
   return (
     <div className="flex flex-col gap-8">
@@ -45,13 +45,13 @@ export function RoomView({ id }: { id: bigint }) {
         {activity && <p className="text-sm text-mute">{activity}…</p>}
       </header>
 
-      {state === "open" && <LobbyPhase room={room} config={config} keypair={keypair} />}
+      {state === "open" && <LobbyPhase room={room} config={config} player={player} />}
       {state in STATUS && (
         <p aria-live="polite" className="py-16 font-display text-5xl font-black">
           {STATUS[state]}…
         </p>
       )}
-      {state === "drafting" && <DraftPhase room={room} keypair={keypair} />}
+      {state === "drafting" && <DraftPhase room={room} player={player} />}
       {state === "live" && <RacePhase room={room} me={me} />}
       {(state === "ended" || state === "settled") && <ResultsPhase room={room} me={me} />}
       {state === "cancelled" && (

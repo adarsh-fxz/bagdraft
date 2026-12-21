@@ -16,8 +16,7 @@ import { useBalances } from "@/hooks/use-balances";
 import { useConfig } from "@/hooks/use-config";
 import { baseConnection, client } from "@/lib/chain";
 import { usd } from "@/lib/format";
-import { send } from "@/lib/rollup";
-import { useWallet } from "@/lib/wallet";
+import { sendAsOwner, useWallet } from "@/lib/wallet";
 
 const MATCH_LENGTHS = [
   { seconds: 120, label: "2 min" },
@@ -35,8 +34,8 @@ interface Listing {
 export default function PlayPage() {
   const router = useRouter();
   const config = useConfig();
-  const keypair = useWallet((state) => state.keypair);
-  const { balances } = useBalances(keypair?.publicKey ?? null);
+  const player = useWallet((state) => state.player);
+  const { balances } = useBalances(player?.authority ?? null);
   const [matchSeconds, setMatchSeconds] = useState(120);
   const [rooms, setRooms] = useState<Listing[]>([]);
   const [busy, setBusy] = useState<string | null>(null);
@@ -86,25 +85,21 @@ export default function PlayPage() {
 
   const openRoom = () =>
     run("open", async () => {
-      if (!keypair) return;
+      if (!player) return;
       const latest = await client.fetchConfig();
       const id = BigInt(latest.nextRoomId.toString());
-      await send(
-        "base",
-        [await client.createRoomIx({ creator: keypair.publicKey, config: latest, matchSeconds })],
-        keypair,
-      );
+      await sendAsOwner([
+        await client.createRoomIx({ creator: player.authority, config: latest, matchSeconds }),
+      ]);
       router.push(`/room/${id}`);
     });
 
   const joinRoom = (id: bigint) =>
     run(`join-${id}`, async () => {
-      if (!keypair || !config) return;
-      await send(
-        "base",
-        [await client.joinRoomIx({ player: keypair.publicKey, roomId: id, mint: config.mint })],
-        keypair,
-      );
+      if (!player || !config) return;
+      await sendAsOwner([
+        await client.joinRoomIx({ player: player.authority, roomId: id, mint: config.mint }),
+      ]);
       router.push(`/room/${id}`);
     });
 
@@ -160,7 +155,7 @@ export default function PlayPage() {
         <ul className="mt-4 divide-y divide-line border-y border-line">
           {rooms.map(({ id, account, inPlay }) => {
             const state = account ? roomState(account) : inPlay ? "live" : null;
-            const seated = account && keypair ? seatOf(account, keypair.publicKey) !== null : false;
+            const seated = account && player ? seatOf(account, player.authority) !== null : false;
             const joinable = account && state === "open" && account.seatCount < SEATS && !seated;
             return (
               <li key={id.toString()} className="flex items-center gap-6 py-4">

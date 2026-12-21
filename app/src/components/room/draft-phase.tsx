@@ -15,7 +15,6 @@ import {
   seatOnClock,
   toBigInt,
 } from "@bagdraft/sdk";
-import type { Keypair } from "@solana/web3.js";
 import { useState } from "react";
 
 import { useNow } from "@/hooks/use-now";
@@ -24,6 +23,7 @@ import { client } from "@/lib/chain";
 import { price } from "@/lib/format";
 import { send } from "@/lib/rollup";
 import { TIER_STYLE } from "@/lib/tiers";
+import { type Player, actingAs, sessionLive } from "@/lib/wallet";
 
 import { BigBoard } from "./big-board";
 import { CaptainPicker } from "./captain-picker";
@@ -31,12 +31,12 @@ import { seatLabel } from "./seats";
 
 interface DraftPhaseProps {
   room: RoomSnapshot;
-  keypair: Keypair | null;
+  player: Player | null;
 }
 
-export function DraftPhase({ room, keypair }: DraftPhaseProps) {
+export function DraftPhase({ room, player }: DraftPhaseProps) {
   const { account } = room;
-  const me = keypair?.publicKey ?? null;
+  const me = player?.authority ?? null;
   const now = useNow();
   const prices = usePrices(account.pack);
   const [pending, setPending] = useState<number | null>(null);
@@ -57,17 +57,16 @@ export function DraftPhase({ room, keypair }: DraftPhaseProps) {
   };
 
   const pick = async (slot: number) => {
-    if (!keypair || !myTurn) return;
+    if (!player || !myTurn) return;
+    if (!sessionLive(player)) {
+      setError("Your wallet session ended. Renew it at the top of the page to keep picking.");
+      return;
+    }
     setPending(slot);
     setError(null);
     try {
-      const instruction = await client.pickIx({
-        signer: keypair.publicKey,
-        player: keypair.publicKey,
-        roomId: room.id,
-        slot,
-      });
-      await send("er", [instruction], keypair);
+      const instruction = await client.pickIx({ ...actingAs(player), roomId: room.id, slot });
+      await send("er", [instruction], player.signer);
     } catch {
       setError("That pick did not land. Pick again before the clock runs out.");
     } finally {
@@ -123,7 +122,7 @@ export function DraftPhase({ room, keypair }: DraftPhaseProps) {
       </section>
       {error && <p className="text-loss">{error}</p>}
 
-      <CaptainPicker room={room} keypair={keypair} />
+      <CaptainPicker room={room} player={player} />
 
       <section aria-label="The pack">
         <h2 className="font-display text-3xl font-extrabold">The pack</h2>

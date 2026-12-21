@@ -26,9 +26,10 @@ import {
   roomState,
   seatOf,
   seatOnClock,
+  sendInstructions as send,
 } from "@bagdraft/sdk";
 
-import { adminKeypair, faucetKeypair, send, sleep } from "./lib/env";
+import { adminKeypair, faucetKeypair, sleep } from "./lib/env";
 
 const MATCH_SECONDS = 60;
 

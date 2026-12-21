@@ -13,9 +13,15 @@ import { BN } from "@anchor-lang/core";
 import { createMint, getAccount, mintTo } from "@solana/spl-token";
 import { Connection, PublicKey } from "@solana/web3.js";
 
-import { BagdraftClient, DEVNET, configPda, houseVaultPda } from "@bagdraft/sdk";
+import {
+  BagdraftClient,
+  DEVNET,
+  configPda,
+  houseVaultPda,
+  sendInstructions as send,
+} from "@bagdraft/sdk";
 
-import { adminKeypair, faucetKeypair, send } from "./lib/env";
+import { adminKeypair, faucetKeypair } from "./lib/env";
 
 const DEPLOYMENT = fileURLToPath(
   new URL("../../packages/sdk/src/deployments/devnet.json", import.meta.url),

@@ -72,6 +72,20 @@ export class BagdraftClient {
     return { id: BigInt(id), address, account, delegated };
   }
 
+  /**
+   * Every room currently on Solana: open rooms and finished ones. Rooms out on the
+   * rollup are not included. Rooms from an earlier account layout are skipped.
+   */
+  async listRooms(): Promise<RoomSnapshot[]> {
+    const accounts = await this.base.account.room.all([{ dataSize: this.base.account.room.size }]);
+    return accounts.map(({ publicKey, account }) => ({
+      id: BigInt(account.id.toString()),
+      address: publicKey,
+      account,
+      delegated: false,
+    }));
+  }
+
   decodeRoom(data: Buffer): RoomAccount {
     return this.base.coder.accounts.decode<RoomAccount>("room", data);
   }

@@ -75,9 +75,16 @@ export function pickReturnPpm(entry: bigint, exit: bigint): number {
   return Number(((exit - entry) * BigInt(SCORE_SCALE)) / entry);
 }
 
+/** The seat's captain once revealed at the final bell, as a pack slot. */
+export function revealedCaptain(room: RoomAccount, seat: number): number | null {
+  const slot = room.captains[seat];
+  return slot === undefined || slot === EMPTY ? null : slot;
+}
+
 /**
- * Bag return per seat in ppm. During the match pass live raw prices per pack slot;
- * once the room has ended the recorded exit prices are used.
+ * Bag return per seat in ppm, with revealed captains counted twice as on-chain. During
+ * the match pass live raw prices per pack slot; once the room has ended the recorded
+ * exit prices are used.
  */
 export function bagScores(room: RoomAccount, livePrices?: readonly (bigint | null)[]): number[] {
   const scores = new Array<number>(SEATS).fill(0);
@@ -87,7 +94,8 @@ export function bagScores(room: RoomAccount, livePrices?: readonly (bigint | nul
     const exit = livePrices ? livePrices[slot] : toBigInt(room.exitPrices[slot]!);
     if (exit == null) return;
     const seat = seatForPick(room.order, pickNo);
-    scores[seat]! += pickReturnPpm(entry, exit);
+    const weight = revealedCaptain(room, seat) === slot ? 2 : 1;
+    scores[seat]! += pickReturnPpm(entry, exit) * weight;
   });
   return scores;
 }

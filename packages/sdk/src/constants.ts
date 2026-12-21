@@ -23,6 +23,10 @@ export const EMPTY = 255;
 /** Pot split in basis points; the house keeps the rest. Mirrors the program. */
 export const WINNER_SHARE_BPS = 7_000n;
 export const RUNNER_UP_SHARE_BPS = 2_500n;
+/** Seconds past the fill window after which anyone may cancel an unfilled room. */
+export const ABANDON_SECONDS = 600;
+/** Seconds after the last pick for sealing a captain before the opening bell. */
+export const CAPTAIN_LOCK_SECONDS = 10;
 /** Scores are bag returns in parts per million. */
 export const SCORE_SCALE = 1_000_000;
 

@@ -156,4 +156,3 @@ pnpm --filter @bagdraft/scripts smoke          # play one full room end to end
 Devnet only, test funds only, not audited. Before mainnet: an audit, the upgrade authority on a
 multisig, a refund path for rooms that never fill or never get a VRF callback, and geofencing
 where real-money contests are restricted.
-

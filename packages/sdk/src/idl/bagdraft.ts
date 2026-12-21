@@ -14,6 +14,83 @@ export type Bagdraft = {
   },
   "instructions": [
     {
+      "name": "abortRoom",
+      "docs": [
+        "ER. Calls off a room whose deal never landed and returns it to Solana."
+      ],
+      "discriminator": [
+        100,
+        86,
+        24,
+        122,
+        94,
+        11,
+        32,
+        84
+      ],
+      "accounts": [
+        {
+          "name": "payer",
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "room",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  114,
+                  111,
+                  111,
+                  109
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "room.id",
+                "account": "room"
+              }
+            ]
+          }
+        },
+        {
+          "name": "seals",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  115,
+                  101,
+                  97,
+                  108,
+                  115
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "room"
+              }
+            ]
+          }
+        },
+        {
+          "name": "magicProgram",
+          "address": "Magic11111111111111111111111111111111111111"
+        },
+        {
+          "name": "magicContext",
+          "writable": true,
+          "address": "MagicContext1111111111111111111111111111111"
+        }
+      ],
+      "args": []
+    },
+    {
       "name": "callbackDeal",
       "docs": [
         "ER. VRF callback that deals the pack and the pick order."
@@ -148,6 +225,28 @@ export type Bagdraft = {
                   117,
                   108,
                   116
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "room"
+              }
+            ]
+          }
+        },
+        {
+          "name": "seals",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  115,
+                  101,
+                  97,
+                  108,
+                  115
                 ]
               },
               {
@@ -404,6 +503,97 @@ export type Bagdraft = {
               }
             ]
           }
+        },
+        {
+          "name": "seals",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  115,
+                  101,
+                  97,
+                  108,
+                  115
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "room"
+              }
+            ]
+          }
+        },
+        {
+          "name": "permission",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  112,
+                  101,
+                  114,
+                  109,
+                  105,
+                  115,
+                  115,
+                  105,
+                  111,
+                  110,
+                  58
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "seals"
+              }
+            ],
+            "program": {
+              "kind": "const",
+              "value": [
+                136,
+                161,
+                10,
+                196,
+                33,
+                152,
+                1,
+                214,
+                246,
+                106,
+                29,
+                60,
+                6,
+                152,
+                192,
+                102,
+                169,
+                175,
+                212,
+                217,
+                180,
+                252,
+                231,
+                71,
+                151,
+                141,
+                209,
+                5,
+                168,
+                212,
+                103,
+                82
+              ]
+            }
+          }
+        },
+        {
+          "name": "permissionProgram",
+          "address": "ACLseoPoyC3cBqoUtkbjZ4aDrkurZW86v19pXz2XQnp1"
         },
         {
           "name": "crank",
@@ -752,6 +942,183 @@ export type Bagdraft = {
       ]
     },
     {
+      "name": "refund",
+      "docs": [
+        "Base. Cancels an unfilled room, or refunds an aborted one."
+      ],
+      "discriminator": [
+        2,
+        96,
+        183,
+        251,
+        63,
+        208,
+        46,
+        46
+      ],
+      "accounts": [
+        {
+          "name": "caller",
+          "signer": true
+        },
+        {
+          "name": "config",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  111,
+                  110,
+                  102,
+                  105,
+                  103
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "room",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  114,
+                  111,
+                  111,
+                  109
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "room.id",
+                "account": "room"
+              }
+            ]
+          }
+        },
+        {
+          "name": "vault",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  118,
+                  97,
+                  117,
+                  108,
+                  116
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "room"
+              }
+            ]
+          }
+        },
+        {
+          "name": "houseVault",
+          "writable": true,
+          "relations": [
+            "config"
+          ]
+        },
+        {
+          "name": "tokenProgram",
+          "address": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA"
+        }
+      ],
+      "args": []
+    },
+    {
+      "name": "sealCaptain",
+      "docs": [
+        "ER. Seals one of the player's picks as captain, hidden on the TEE until the final bell."
+      ],
+      "discriminator": [
+        8,
+        237,
+        21,
+        113,
+        122,
+        219,
+        228,
+        223
+      ],
+      "accounts": [
+        {
+          "name": "signer",
+          "docs": [
+            "The player's wallet, or a session key the player created."
+          ],
+          "signer": true
+        },
+        {
+          "name": "player"
+        },
+        {
+          "name": "room",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  114,
+                  111,
+                  111,
+                  109
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "room.id",
+                "account": "room"
+              }
+            ]
+          }
+        },
+        {
+          "name": "seals",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  115,
+                  101,
+                  97,
+                  108,
+                  115
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "room"
+              }
+            ]
+          }
+        },
+        {
+          "name": "sessionToken",
+          "optional": true
+        }
+      ],
+      "args": [
+        {
+          "name": "slot",
+          "type": "u8"
+        }
+      ]
+    },
+    {
       "name": "settle",
       "docs": [
         "Base. Pays out the pot."
@@ -900,6 +1267,97 @@ export type Bagdraft = {
               }
             ]
           }
+        },
+        {
+          "name": "seals",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  115,
+                  101,
+                  97,
+                  108,
+                  115
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "room"
+              }
+            ]
+          }
+        },
+        {
+          "name": "permission",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  112,
+                  101,
+                  114,
+                  109,
+                  105,
+                  115,
+                  115,
+                  105,
+                  111,
+                  110,
+                  58
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "seals"
+              }
+            ],
+            "program": {
+              "kind": "const",
+              "value": [
+                136,
+                161,
+                10,
+                196,
+                33,
+                152,
+                1,
+                214,
+                246,
+                106,
+                29,
+                60,
+                6,
+                152,
+                192,
+                102,
+                169,
+                175,
+                212,
+                217,
+                180,
+                252,
+                231,
+                71,
+                151,
+                141,
+                209,
+                5,
+                168,
+                212,
+                103,
+                82
+              ]
+            }
+          }
+        },
+        {
+          "name": "permissionProgram",
+          "address": "ACLseoPoyC3cBqoUtkbjZ4aDrkurZW86v19pXz2XQnp1"
         },
         {
           "name": "crank",
@@ -1095,6 +1553,159 @@ export type Bagdraft = {
           }
         },
         {
+          "name": "bufferSeals",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  98,
+                  117,
+                  102,
+                  102,
+                  101,
+                  114
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "seals"
+              }
+            ],
+            "program": {
+              "kind": "const",
+              "value": [
+                43,
+                5,
+                246,
+                171,
+                178,
+                33,
+                5,
+                171,
+                136,
+                182,
+                113,
+                131,
+                236,
+                59,
+                95,
+                156,
+                156,
+                103,
+                229,
+                191,
+                199,
+                108,
+                40,
+                87,
+                182,
+                46,
+                235,
+                203,
+                83,
+                71,
+                106,
+                184
+              ]
+            }
+          }
+        },
+        {
+          "name": "delegationRecordSeals",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  100,
+                  101,
+                  108,
+                  101,
+                  103,
+                  97,
+                  116,
+                  105,
+                  111,
+                  110
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "seals"
+              }
+            ],
+            "program": {
+              "kind": "account",
+              "path": "delegationProgram"
+            }
+          }
+        },
+        {
+          "name": "delegationMetadataSeals",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  100,
+                  101,
+                  108,
+                  101,
+                  103,
+                  97,
+                  116,
+                  105,
+                  111,
+                  110,
+                  45,
+                  109,
+                  101,
+                  116,
+                  97,
+                  100,
+                  97,
+                  116,
+                  97
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "seals"
+              }
+            ],
+            "program": {
+              "kind": "account",
+              "path": "delegationProgram"
+            }
+          }
+        },
+        {
+          "name": "seals",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  115,
+                  101,
+                  97,
+                  108,
+                  115
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "room"
+              }
+            ]
+          }
+        },
+        {
           "name": "ownerProgram",
           "address": "3twohhz1venFDKkSZUv5dC3f4kKtmcVqZB6NFXc4H8Co"
         },
@@ -1155,6 +1766,27 @@ export type Bagdraft = {
         {
           "name": "instructionsSysvar",
           "address": "Sysvar1nstructions1111111111111111111111111"
+        },
+        {
+          "name": "seals",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  115,
+                  101,
+                  97,
+                  108,
+                  115
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "room"
+              }
+            ]
+          }
         }
       ],
       "args": []
@@ -1240,6 +1872,19 @@ export type Bagdraft = {
         185,
         94
       ]
+    },
+    {
+      "name": "seals",
+      "discriminator": [
+        15,
+        82,
+        24,
+        201,
+        149,
+        43,
+        202,
+        155
+      ]
     }
   ],
   "errors": [
@@ -1285,46 +1930,66 @@ export type Bagdraft = {
     },
     {
       "code": 6008,
+      "name": "notSeated",
+      "msg": "This wallet has no seat in the room"
+    },
+    {
+      "code": 6009,
+      "name": "notYourPick",
+      "msg": "A captain must be one of the player's own picks"
+    },
+    {
+      "code": 6010,
       "name": "slotUnavailable",
       "msg": "That token is not in the pack or was already picked"
     },
     {
-      "code": 6009,
+      "code": 6011,
       "name": "draftOver",
       "msg": "The draft is over"
     },
     {
-      "code": 6010,
+      "code": 6012,
       "name": "dealPending",
       "msg": "A deal is already pending"
     },
     {
-      "code": 6011,
+      "code": 6013,
       "name": "wrongFeed",
       "msg": "Unexpected price feed account"
     },
     {
-      "code": 6012,
+      "code": 6014,
       "name": "stalePrice",
       "msg": "The price feed is stale or invalid"
     },
     {
-      "code": 6013,
+      "code": 6015,
       "name": "wrongCrank",
       "msg": "Unexpected crank account"
     },
     {
-      "code": 6014,
+      "code": 6016,
       "name": "wrongPayoutAccount",
       "msg": "Unexpected payout account"
     },
     {
-      "code": 6015,
+      "code": 6017,
       "name": "houseUnderfunded",
       "msg": "The house vault cannot cover the bot seats"
     },
     {
-      "code": 6016,
+      "code": 6018,
+      "name": "cancelTooEarly",
+      "msg": "Only the host can cancel the room this early"
+    },
+    {
+      "code": 6019,
+      "name": "abortTooEarly",
+      "msg": "The deal is still within its retry window"
+    },
+    {
+      "code": 6020,
       "name": "overflow",
       "msg": "Arithmetic overflow"
     }
@@ -1611,6 +2276,18 @@ export type Bagdraft = {
             }
           },
           {
+            "name": "captains",
+            "docs": [
+              "Captains revealed at the final bell, `EMPTY` for none."
+            ],
+            "type": {
+              "array": [
+                "u8",
+                6
+              ]
+            }
+          },
+          {
             "name": "winner",
             "type": "u8"
           },
@@ -1649,6 +2326,42 @@ export type Bagdraft = {
           },
           {
             "name": "settled"
+          },
+          {
+            "name": "cancelled"
+          }
+        ]
+      }
+    },
+    {
+      "name": "seals",
+      "docs": [
+        "Each seat's sealed captain. Delegated with the room to the TEE rollup, where a private",
+        "permission with no members keeps it unreadable to everyone; only the program reads it,",
+        "at the final bell."
+      ],
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "room",
+            "type": "pubkey"
+          },
+          {
+            "name": "bump",
+            "type": "u8"
+          },
+          {
+            "name": "captains",
+            "docs": [
+              "Pack slot each seat sealed as captain, `EMPTY` if none."
+            ],
+            "type": {
+              "array": [
+                "u8",
+                6
+              ]
+            }
           }
         ]
       }

@@ -18,7 +18,15 @@ export type RoomAccount = IdlAccounts<Bagdraft>["room"];
 export type ConfigAccount = IdlAccounts<Bagdraft>["config"];
 
 export type RoomStateName =
-  "open" | "starting" | "dealing" | "dealt" | "drafting" | "live" | "ended" | "settled";
+  | "open"
+  | "starting"
+  | "dealing"
+  | "dealt"
+  | "drafting"
+  | "live"
+  | "ended"
+  | "settled"
+  | "cancelled";
 
 export function roomState(room: RoomAccount): RoomStateName {
   return Object.keys(room.state)[0] as RoomStateName;

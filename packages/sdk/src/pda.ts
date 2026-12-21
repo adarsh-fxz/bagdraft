@@ -1,6 +1,6 @@
 import { PublicKey } from "@solana/web3.js";
 
-import { HYDRA_EPHEMERAL_PROGRAM_ID, PROGRAM_ID } from "./constants";
+import { HYDRA_EPHEMERAL_PROGRAM_ID, PERMISSION_PROGRAM_ID, PROGRAM_ID } from "./constants";
 
 // Seeds are built from plain byte arrays so the same code runs in Node and in browsers,
 // whose Buffer polyfill lacks the bigint helpers.
@@ -22,6 +22,13 @@ export const houseVaultPda = () => find([text.encode("house")]);
 export const roomPda = (id: bigint | number) => find([text.encode("room"), u64(id)]);
 
 export const roomVaultPda = (room: PublicKey) => find([text.encode("vault"), room.toBytes()]);
+
+/** The room's sealed captains. */
+export const sealsPda = (room: PublicKey) => find([text.encode("seals"), room.toBytes()]);
+
+/** The ER-local permission that hides an account on the TEE rollup. */
+export const permissionPda = (account: PublicKey) =>
+  find([text.encode("permission:"), account.toBytes()], PERMISSION_PROGRAM_ID);
 
 /** The room's Hydra crank: `["crank", room, 32 zero bytes]` under Hydra's ephemeral program. */
 export const crankPda = (room: PublicKey) =>

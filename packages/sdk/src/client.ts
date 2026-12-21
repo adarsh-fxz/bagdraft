@@ -11,7 +11,7 @@ import {
 import { type Cluster, DELEGATION_PROGRAM_ID, DEVNET } from "./constants";
 import type { Bagdraft } from "./idl/bagdraft";
 import idl from "./idl/bagdraft.json";
-import { configPda, crankPda, roomPda, roomVaultPda } from "./pda";
+import { configPda, crankPda, permissionPda, roomPda, roomVaultPda, sealsPda } from "./pda";
 import { type ConfigAccount, type RoomAccount, isBot } from "./room";
 
 type ProviderWallet = ConstructorParameters<typeof AnchorProvider>[1];
@@ -91,6 +91,7 @@ export class BagdraftClient {
         config: configPda(),
         room,
         vault: roomVaultPda(room),
+        seals: sealsPda(room),
         creatorToken: getAssociatedTokenAddressSync(args.config.mint, args.creator),
         mint: args.config.mint,
       })
@@ -135,7 +136,11 @@ export class BagdraftClient {
   startRoomIx(args: { payer: PublicKey; roomId: bigint }): Promise<TransactionInstruction> {
     return this.base.methods
       .startRoom(new BN(args.roomId.toString()))
-      .accountsPartial({ payer: args.payer, room: roomPda(args.roomId) })
+      .accountsPartial({
+        payer: args.payer,
+        room: roomPda(args.roomId),
+        seals: sealsPda(roomPda(args.roomId)),
+      })
       .remainingAccounts([{ pubkey: this.cluster.validator, isSigner: false, isWritable: false }])
       .instruction();
   }
@@ -159,6 +164,36 @@ export class BagdraftClient {
       .instruction();
   }
 
+  /**
+   * Cancels an open room (host anytime, anyone once abandoned) or refunds an aborted
+   * one. Every human seat gets its buy-in back; bot buy-ins return to the house.
+   */
+  refundIx(args: {
+    caller: PublicKey;
+    room: RoomSnapshot;
+    config: ConfigAccount;
+  }): Promise<TransactionInstruction> {
+    const { account, address } = args.room;
+    const humans = Array.from({ length: account.seatCount }, (_, seat) => seat)
+      .filter((seat) => !isBot(account, seat))
+      .map((seat) => ({
+        pubkey: getAssociatedTokenAddressSync(args.config.mint, account.seats[seat]!),
+        isSigner: false,
+        isWritable: true,
+      }));
+    return this.base.methods
+      .refund()
+      .accountsPartial({
+        caller: args.caller,
+        config: configPda(),
+        room: address,
+        vault: roomVaultPda(address),
+        houseVault: args.config.houseVault,
+      })
+      .remainingAccounts(humans)
+      .instruction();
+  }
+
   // Ephemeral Rollup
 
   dealIx(args: { payer: PublicKey; roomId: bigint }): Promise<TransactionInstruction> {
@@ -170,9 +205,16 @@ export class BagdraftClient {
 
   startDraftIx(args: { payer: PublicKey; roomId: bigint }): Promise<TransactionInstruction> {
     const room = roomPda(args.roomId);
+    const seals = sealsPda(room);
     return this.er.methods
       .startDraft()
-      .accountsPartial({ payer: args.payer, room, crank: crankPda(room) })
+      .accountsPartial({
+        payer: args.payer,
+        room,
+        seals,
+        permission: permissionPda(seals),
+        crank: crankPda(room),
+      })
       .instruction();
   }
 
@@ -195,14 +237,47 @@ export class BagdraftClient {
       .instruction();
   }
 
+  /** Seals one of the player's picks as captain; hidden on the TEE until the final bell. */
+  sealCaptainIx(args: {
+    signer: PublicKey;
+    player: PublicKey;
+    roomId: bigint;
+    slot: number;
+    sessionToken?: PublicKey | null;
+  }): Promise<TransactionInstruction> {
+    const room = roomPda(args.roomId);
+    return this.er.methods
+      .sealCaptain(args.slot)
+      .accountsPartial({
+        signer: args.signer,
+        player: args.player,
+        room,
+        seals: sealsPda(room),
+        sessionToken: args.sessionToken ?? null,
+      })
+      .instruction();
+  }
+
   finalizeIx(args: { payer: PublicKey; room: RoomSnapshot }): Promise<TransactionInstruction> {
+    const seals = sealsPda(args.room.address);
     return this.er.methods
       .finalize()
       .accountsPartial({
         payer: args.payer,
         room: args.room.address,
+        seals,
+        permission: permissionPda(seals),
         crank: args.room.account.crank,
       })
+      .instruction();
+  }
+
+  /** Calls off a room whose VRF deal never landed, returning it to Solana for refunds. */
+  abortRoomIx(args: { payer: PublicKey; roomId: bigint }): Promise<TransactionInstruction> {
+    const room = roomPda(args.roomId);
+    return this.er.methods
+      .abortRoom()
+      .accountsPartial({ payer: args.payer, room, seals: sealsPda(room) })
       .instruction();
   }
 }

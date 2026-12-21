@@ -126,10 +126,12 @@ pub fn pick_return(entry: i64, exit: i64) -> Option<i64> {
     i64::try_from(change / entry as i128).ok()
 }
 
-/// Bag return per seat: the sum of its picks' returns.
+/// Bag return per seat: the sum of its picks' returns, with the captain's return
+/// counted twice. `captains[seat]` is a pack slot, or `EMPTY` for no captain.
 pub fn bag_scores(
     order: &[u8; SEATS],
     picks: &[u8; PACK_SIZE],
+    captains: &[u8; SEATS],
     entry: &[i64; PACK_SIZE],
     exit: &[i64; PACK_SIZE],
 ) -> Option<[i64; SEATS]> {
@@ -138,11 +140,36 @@ pub fn bag_scores(
         if slot == EMPTY {
             return None;
         }
-        let slot = slot as usize;
         let seat = seat_for_pick(order, pick);
-        scores[seat] = scores[seat].checked_add(pick_return(entry[slot], exit[slot])?)?;
+        let change = pick_return(entry[slot as usize], exit[slot as usize])?;
+        let weight = if captains[seat] == slot { 2 } else { 1 };
+        scores[seat] = scores[seat].checked_add(change.checked_mul(weight)?)?;
     }
     Some(scores)
+}
+
+/// Whether `slot` was drafted by `seat`.
+pub fn owns_slot(order: &[u8; SEATS], picks: &[u8; PACK_SIZE], seat: usize, slot: u8) -> bool {
+    seat_slots(order, picks, seat).any(|owned| owned == slot)
+}
+
+/// The captain each seat plays with: its sealed choice if it owns that slot, the
+/// round-one pick for bots, and none otherwise.
+pub fn resolve_captains(
+    order: &[u8; SEATS],
+    picks: &[u8; PACK_SIZE],
+    bot_mask: u8,
+    sealed: &[u8; SEATS],
+) -> [u8; SEATS] {
+    core::array::from_fn(|seat| {
+        if bot_mask & (1 << seat) != 0 {
+            seat_slots(order, picks, seat).next().unwrap_or(EMPTY)
+        } else if sealed[seat] != EMPTY && owns_slot(order, picks, seat, sealed[seat]) {
+            sealed[seat]
+        } else {
+            EMPTY
+        }
+    })
 }
 
 /// Winner and runner-up. Ties go to the seat that drafted later in the first round,
@@ -281,18 +308,46 @@ mod tests {
         let entry = [1_000; PACK_SIZE];
         let mut exit = [1_000; PACK_SIZE];
         exit[picks[0] as usize] = 1_100;
-        let scores = bag_scores(&order, &picks, &entry, &exit).unwrap();
+        let scores = bag_scores(&order, &picks, &[EMPTY; SEATS], &entry, &exit).unwrap();
         let first = seat_for_pick(&order, 0);
         for seat in 0..SEATS {
             assert_eq!(scores[seat], if seat == first { 100_000 } else { 0 });
         }
+
+        let mut captains = [EMPTY; SEATS];
+        captains[first] = picks[0];
+        let scores = bag_scores(&order, &picks, &captains, &entry, &exit).unwrap();
+        assert_eq!(scores[first], 200_000);
+    }
+
+    #[test]
+    fn captains_resolve_per_seat() {
+        let randomness = seed(5);
+        let (order, picks) = full_auto_draft(&randomness);
+        let human = seat_for_pick(&order, 0);
+        let bot = seat_for_pick(&order, 1);
+        let bot_mask = 1 << bot;
+        let mine: Vec<u8> = seat_slots(&order, &picks, human).collect();
+        let theirs: Vec<u8> = seat_slots(&order, &picks, bot).collect();
+
+        let mut sealed = [EMPTY; SEATS];
+        sealed[human] = mine[2];
+        let captains = resolve_captains(&order, &picks, bot_mask, &sealed);
+        assert_eq!(captains[human], mine[2]);
+        assert_eq!(captains[bot], theirs[0]);
+
+        // A sealed slot the seat does not own is ignored.
+        sealed[human] = theirs[1];
+        let captains = resolve_captains(&order, &picks, bot_mask, &sealed);
+        assert_eq!(captains[human], EMPTY);
     }
 
     #[test]
     fn bag_scores_need_a_complete_draft() {
         let order = [0, 1, 2, 3, 4, 5];
         let picks = [EMPTY; PACK_SIZE];
-        assert!(bag_scores(&order, &picks, &[1; PACK_SIZE], &[1; PACK_SIZE]).is_none());
+        let captains = [EMPTY; SEATS];
+        assert!(bag_scores(&order, &picks, &captains, &[1; PACK_SIZE], &[1; PACK_SIZE]).is_none());
     }
 
     #[test]

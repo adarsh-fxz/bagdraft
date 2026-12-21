@@ -5,13 +5,14 @@ use anchor_lang::system_program::{self, Transfer};
 use ephemeral_rollups_sdk::anchor::delegate;
 use ephemeral_rollups_sdk::cpi::DelegateConfig;
 
-use crate::constants::{ROOM_SEED, SEATS};
+use crate::constants::{ROOM_SEED, SEALS_SEED, SEATS};
 use crate::crank::crank_rent;
 use crate::error::BagdraftError;
 use crate::state::{Room, RoomState};
 
 /// Marks a full room as starting, funds the room for its crank's rent on the rollup,
-/// and delegates it. The first remaining account, if any, pins the rollup validator.
+/// and delegates the room and its seals. The first remaining account, if any, pins the
+/// rollup validator; sealed captains need a TEE validator.
 pub fn start_room(ctx: Context<StartRoom>, room_id: u64) -> Result<()> {
     let room_info = ctx.accounts.room.to_account_info();
     require_keys_eq!(*room_info.owner, crate::ID, BagdraftError::WrongState);
@@ -41,11 +42,21 @@ pub fn start_room(ctx: Context<StartRoom>, room_id: u64) -> Result<()> {
         )?;
     }
 
+    let validator = ctx.remaining_accounts.first().map(|account| account.key());
+    let room_key = ctx.accounts.room.key();
     ctx.accounts.delegate_room(
         &ctx.accounts.payer,
         &[ROOM_SEED, &room_id.to_le_bytes()],
         DelegateConfig {
-            validator: ctx.remaining_accounts.first().map(|account| account.key()),
+            validator,
+            ..Default::default()
+        },
+    )?;
+    ctx.accounts.delegate_seals(
+        &ctx.accounts.payer,
+        &[SEALS_SEED, room_key.as_ref()],
+        DelegateConfig {
+            validator,
             ..Default::default()
         },
     )?;
@@ -61,4 +72,7 @@ pub struct StartRoom<'info> {
     /// CHECK: The room PDA; deserialized and checked in the handler before delegation.
     #[account(mut, del, seeds = [ROOM_SEED, &room_id.to_le_bytes()], bump)]
     pub room: UncheckedAccount<'info>,
+    /// CHECK: The room's seals PDA, created with the room.
+    #[account(mut, del, seeds = [SEALS_SEED, room.key().as_ref()], bump)]
+    pub seals: UncheckedAccount<'info>,
 }

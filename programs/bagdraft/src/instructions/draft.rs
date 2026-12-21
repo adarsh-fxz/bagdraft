@@ -3,7 +3,9 @@
 use anchor_lang::prelude::*;
 use anchor_lang::solana_program::sysvar::SysvarId;
 use anchor_lang::Discriminator;
+use ephemeral_rollups_sdk::access_control::structs::PERMISSION_SEED;
 use ephemeral_rollups_sdk::anchor::{vrf, vrf_callback};
+use ephemeral_rollups_sdk::consts::PERMISSION_PROGRAM_ID;
 use ephemeral_rollups_sdk::crank::hydra::{
     ephemeral as hydra_cpi, find_ephemeral_crank_pda, require_hydra_crank, CreateArgs,
 };
@@ -18,14 +20,16 @@ use solana_sha256_hasher::hashv;
 
 use crate::catalog::CATALOG;
 use crate::constants::{
-    CRANK_GRACE_SECONDS, CRANK_SEED, DEAL_RETRY_SECONDS, EMPTY, HYDRA_MAGIC_PROGRAM_ID,
-    HYDRA_MAGIC_VAULT_ID, MAX_TICKS_PER_SECOND, PACK_SIZE, ROOM_SEED,
+    CAPTAIN_LOCK_SECONDS, CRANK_GRACE_SECONDS, CRANK_SEED, DEAL_RETRY_SECONDS, EMPTY,
+    HYDRA_MAGIC_PROGRAM_ID, HYDRA_MAGIC_VAULT_ID, MAX_TICKS_PER_SECOND, PACK_SIZE, ROOM_SEED,
+    SEALS_SEED,
 };
 use crate::crank::{tick_data, tick_metas};
 use crate::error::BagdraftError;
 use crate::logic;
 use crate::oracle::read_price;
-use crate::state::{Room, RoomState};
+use crate::seals::PermissionAccounts;
+use crate::state::{Room, RoomState, Seals};
 
 /// The program's VRF requester identity, derived at compile time.
 const VRF_PROGRAM_IDENTITY: Pubkey = program_identity_pubkey(&crate::ID);
@@ -84,8 +88,9 @@ pub fn callback_deal(ctx: Context<CallbackDeal>, randomness: [u8; 32]) -> Result
     Ok(())
 }
 
-/// Creates the room's crank, which calls `tick` until the match ends, and starts the
-/// clock on the first pick. Anyone may call it once the deal has landed.
+/// Seals the captains account behind a private TEE permission, creates the room's crank,
+/// which calls `tick` until the match ends, and starts the clock on the first pick.
+/// Anyone may call it once the deal has landed.
 pub fn start_draft(ctx: Context<StartDraft>) -> Result<()> {
     let room = &ctx.accounts.room;
     require!(room.state == RoomState::Dealt, BagdraftError::WrongState);
@@ -98,11 +103,23 @@ pub fn start_draft(ctx: Context<StartDraft>) -> Result<()> {
         BagdraftError::WrongCrank
     );
 
+    PermissionAccounts {
+        seals: &ctx.accounts.seals.to_account_info(),
+        room: room_key,
+        seals_bump: ctx.accounts.seals.bump,
+        permission: &ctx.accounts.permission.to_account_info(),
+        permission_program: &ctx.accounts.permission_program.to_account_info(),
+        magic_vault: &ctx.accounts.magic_vault.to_account_info(),
+        magic_program: &ctx.accounts.magic_program.to_account_info(),
+    }
+    .seal()?;
+
     let lifetime_seconds = PACK_SIZE as u64 * u64::from(room.pick_seconds)
+        + CAPTAIN_LOCK_SECONDS as u64
         + u64::from(room.match_seconds)
         + CRANK_GRACE_SECONDS;
     let interval_slots = u64::from(room.tick_interval_slots);
-    let metas = tick_metas(&room_key, &room.pack);
+    let metas = tick_metas(&room_key, &ctx.accounts.seals.key(), &room.pack);
     let data = tick_data();
     let id_bytes = room.id.to_le_bytes();
     let room_seeds: &[&[u8]] = &[ROOM_SEED, &id_bytes, &[room.bump]];
@@ -160,6 +177,23 @@ pub fn pick(ctx: Context<MakePick>, slot: u8) -> Result<()> {
     Ok(())
 }
 
+/// Seals one of the player's own picks as captain: its return counts twice. Allowed
+/// during the draft and the lock window after it; the choice can change until the
+/// opening bell and stays unreadable on the TEE until the final bell reveals it.
+pub fn seal_captain(ctx: Context<SealCaptain>, slot: u8) -> Result<()> {
+    let room = &ctx.accounts.room;
+    require!(room.state == RoomState::Drafting, BagdraftError::WrongState);
+    let seat = room
+        .seat_of(&ctx.accounts.player.key())
+        .ok_or(BagdraftError::NotSeated)?;
+    require!(
+        logic::owns_slot(&room.order, &room.picks, seat, slot),
+        BagdraftError::NotYourPick
+    );
+    ctx.accounts.seals.captains[seat] = slot;
+    Ok(())
+}
+
 /// Crank only. Auto-picks for bots and timed-out players, rings the opening bell once
 /// the draft is complete and the final bell when the match ends. Feeds arrive as
 /// remaining accounts in pack order. A stale feed delays a bell to the next tick.
@@ -171,6 +205,7 @@ pub fn tick(ctx: Context<Tick>) -> Result<()> {
     )?;
     let now = Clock::get()?.unix_timestamp;
     let feeds = ctx.remaining_accounts;
+    let sealed = ctx.accounts.seals.captains;
     let room = &mut ctx.accounts.room;
 
     match room.state {
@@ -188,7 +223,7 @@ pub fn tick(ctx: Context<Tick>) -> Result<()> {
                 apply_pick(room, slot, now);
             }
         }
-        RoomState::Drafting => {
+        RoomState::Drafting if now - room.turn_started_at >= CAPTAIN_LOCK_SECONDS => {
             if let Some(prices) = snapshot(room, feeds, now) {
                 room.entry_prices = prices;
                 room.live_at = now;
@@ -198,11 +233,19 @@ pub fn tick(ctx: Context<Tick>) -> Result<()> {
         }
         RoomState::Live if now >= room.ends_at => {
             if let Some(prices) = snapshot(room, feeds, now) {
-                let scores =
-                    logic::bag_scores(&room.order, &room.picks, &room.entry_prices, &prices)
-                        .ok_or(BagdraftError::Overflow)?;
+                let captains =
+                    logic::resolve_captains(&room.order, &room.picks, room.bot_mask, &sealed);
+                let scores = logic::bag_scores(
+                    &room.order,
+                    &room.picks,
+                    &captains,
+                    &room.entry_prices,
+                    &prices,
+                )
+                .ok_or(BagdraftError::Overflow)?;
                 let (winner, runner_up) = logic::rank(&scores, &room.order);
                 room.exit_prices = prices;
+                room.captains = captains;
                 room.scores = scores;
                 room.winner = winner;
                 room.runner_up = runner_up;
@@ -264,6 +307,19 @@ pub struct StartDraft<'info> {
     pub payer: Signer<'info>,
     #[account(mut, seeds = [ROOM_SEED, &room.id.to_le_bytes()], bump = room.bump)]
     pub room: Account<'info, Room>,
+    #[account(mut, seeds = [SEALS_SEED, room.key().as_ref()], bump = seals.bump)]
+    pub seals: Account<'info, Seals>,
+    /// CHECK: The seals' ER-local permission, created in the handler.
+    #[account(
+        mut,
+        seeds = [PERMISSION_SEED, seals.key().as_ref()],
+        bump,
+        seeds::program = PERMISSION_PROGRAM_ID,
+    )]
+    pub permission: UncheckedAccount<'info>,
+    /// CHECK: MagicBlock's permission program.
+    #[account(address = PERMISSION_PROGRAM_ID)]
+    pub permission_program: UncheckedAccount<'info>,
     /// CHECK: Hydra crank PDA `["crank", room, CRANK_SEED]`, checked in the handler.
     #[account(mut)]
     pub crank: UncheckedAccount<'info>,
@@ -290,6 +346,20 @@ pub struct MakePick<'info> {
     pub session_token: Option<Account<'info, SessionTokenV2>>,
 }
 
+#[derive(Accounts, Session)]
+pub struct SealCaptain<'info> {
+    /// The player's wallet, or a session key the player created.
+    pub signer: Signer<'info>,
+    /// CHECK: The player sealing a captain: the signer itself or the session's authority.
+    pub player: UncheckedAccount<'info>,
+    #[account(seeds = [ROOM_SEED, &room.id.to_le_bytes()], bump = room.bump)]
+    pub room: Account<'info, Room>,
+    #[account(mut, seeds = [SEALS_SEED, room.key().as_ref()], bump = seals.bump)]
+    pub seals: Account<'info, Seals>,
+    #[session(signer = signer, authority = player.key())]
+    pub session_token: Option<Account<'info, SessionTokenV2>>,
+}
+
 #[derive(Accounts)]
 pub struct Tick<'info> {
     #[account(mut, seeds = [ROOM_SEED, &room.id.to_le_bytes()], bump = room.bump)]
@@ -297,4 +367,6 @@ pub struct Tick<'info> {
     /// CHECK: Instructions sysvar, read to verify the Hydra crank caller.
     #[account(address = Instructions::id())]
     pub instructions_sysvar: UncheckedAccount<'info>,
+    #[account(seeds = [SEALS_SEED, room.key().as_ref()], bump = seals.bump)]
+    pub seals: Account<'info, Seals>,
 }

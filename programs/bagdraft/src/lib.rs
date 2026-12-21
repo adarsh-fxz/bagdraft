@@ -20,6 +20,7 @@ pub mod error;
 pub mod instructions;
 pub mod logic;
 pub mod oracle;
+pub mod seals;
 pub mod state;
 
 use instructions::*;
@@ -83,6 +84,15 @@ pub mod bagdraft {
     )]
     pub fn pick(ctx: Context<MakePick>, slot: u8) -> Result<()> {
         instructions::pick(ctx, slot)
+    }
+
+    /// ER. Seals one of the player's picks as captain, hidden on the TEE until the final bell.
+    #[session_auth_or(
+        ctx.accounts.player.key() == ctx.accounts.signer.key(),
+        SessionError::InvalidToken
+    )]
+    pub fn seal_captain(ctx: Context<SealCaptain>, slot: u8) -> Result<()> {
+        instructions::seal_captain(ctx, slot)
     }
 
     /// ER, crank only. Auto-picks and rings the opening and final bells.

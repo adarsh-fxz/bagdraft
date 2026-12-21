@@ -6,6 +6,7 @@ pub const CONFIG_SEED: &[u8] = b"config";
 pub const HOUSE_SEED: &[u8] = b"house";
 pub const ROOM_SEED: &[u8] = b"room";
 pub const VAULT_SEED: &[u8] = b"vault";
+pub const SEALS_SEED: &[u8] = b"seals";
 
 /// Players per room.
 pub const SEATS: usize = 6;
@@ -32,6 +33,9 @@ pub const RUNNER_UP_SHARE_BPS: u64 = 2_500;
 
 pub const MIN_MATCH_SECONDS: u32 = 60;
 pub const MAX_MATCH_SECONDS: u32 = 86_400;
+
+/// Seconds after the last pick for sealing a captain before the opening bell.
+pub const CAPTAIN_LOCK_SECONDS: i64 = 10;
 
 /// A deal request can be retried once it has been pending this long.
 pub const DEAL_RETRY_SECONDS: i64 = 30;

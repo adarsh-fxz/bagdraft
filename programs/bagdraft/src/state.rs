@@ -25,6 +25,18 @@ pub struct Config {
     pub house_bump: u8,
 }
 
+/// Each seat's sealed captain. Delegated with the room to the TEE rollup, where a private
+/// permission with no members keeps it unreadable to everyone; only the program reads it,
+/// at the final bell.
+#[account]
+#[derive(InitSpace)]
+pub struct Seals {
+    pub room: Pubkey,
+    pub bump: u8,
+    /// Pack slot each seat sealed as captain, `EMPTY` if none.
+    pub captains: [u8; SEATS],
+}
+
 #[derive(AnchorSerialize, AnchorDeserialize, Clone, Copy, PartialEq, Eq, Debug, InitSpace)]
 pub enum RoomState {
     /// Taking seats on Solana.
@@ -86,6 +98,8 @@ pub struct Room {
 
     /// Bag return per seat, in parts per million.
     pub scores: [i64; SEATS],
+    /// Captains revealed at the final bell, `EMPTY` for none.
+    pub captains: [u8; SEATS],
     pub winner: u8,
     pub runner_up: u8,
 }
@@ -104,6 +118,7 @@ impl Room {
         self.pack = [EMPTY; PACK_SIZE];
         self.order = [EMPTY; SEATS];
         self.picks = [EMPTY; PACK_SIZE];
+        self.captains = [EMPTY; SEATS];
         self.winner = EMPTY;
         self.runner_up = EMPTY;
     }

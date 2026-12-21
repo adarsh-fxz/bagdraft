@@ -1,16 +1,19 @@
 //! Base-layer lobby: create a room, take seats, fill empty seats with bots.
 
 use anchor_lang::prelude::*;
+use anchor_lang::system_program;
 use anchor_spl::token::{self, Mint, Token, TokenAccount, Transfer};
 
 use crate::constants::{
-    CONFIG_SEED, EMPTY, MAX_MATCH_SECONDS, MIN_MATCH_SECONDS, PACK_SIZE, ROOM_SEED, SEATS,
-    VAULT_SEED,
+    CONFIG_SEED, EMPTY, MAX_MATCH_SECONDS, MIN_MATCH_SECONDS, PACK_SIZE, ROOM_SEED, SEALS_SEED,
+    SEATS, VAULT_SEED,
 };
 use crate::error::BagdraftError;
-use crate::state::{Config, Room, RoomState};
+use crate::seals::permission_rent;
+use crate::state::{Config, Room, RoomState, Seals};
 
-/// Opens a room and seats the creator, who pays the buy-in into the room vault.
+/// Opens a room and seats the creator, who pays the buy-in into the room vault. Also
+/// creates the room's seals, funded for the permission that hides them on the rollup.
 pub fn create_room(ctx: Context<CreateRoom>, match_seconds: u32) -> Result<()> {
     require!(
         (MIN_MATCH_SECONDS..=MAX_MATCH_SECONDS).contains(&match_seconds),
@@ -42,6 +45,21 @@ pub fn create_room(ctx: Context<CreateRoom>, match_seconds: u32) -> Result<()> {
         .next_room_id
         .checked_add(1)
         .ok_or(BagdraftError::Overflow)?;
+
+    let seals = &mut ctx.accounts.seals;
+    seals.room = room.key();
+    seals.bump = ctx.bumps.seals;
+    seals.captains = [EMPTY; SEATS];
+    system_program::transfer(
+        CpiContext::new(
+            ctx.accounts.system_program.key(),
+            system_program::Transfer {
+                from: ctx.accounts.creator.to_account_info(),
+                to: ctx.accounts.seals.to_account_info(),
+            },
+        ),
+        permission_rent(),
+    )?;
 
     token::transfer(
         CpiContext::new(
@@ -149,6 +167,14 @@ pub struct CreateRoom<'info> {
         token::authority = room,
     )]
     pub vault: Account<'info, TokenAccount>,
+    #[account(
+        init,
+        payer = creator,
+        space = 8 + Seals::INIT_SPACE,
+        seeds = [SEALS_SEED, room.key().as_ref()],
+        bump,
+    )]
+    pub seals: Account<'info, Seals>,
     #[account(mut, token::mint = mint, token::authority = creator)]
     pub creator_token: Account<'info, TokenAccount>,
     pub mint: Account<'info, Mint>,

@@ -935,9 +935,12 @@ dependencies = [
  "hydra-api",
  "magicblock-delegation-program-api",
  "magicblock-magic-program-api",
+ "num-derive",
+ "num-traits",
  "solana-address 2.6.1",
  "solana-program 3.0.0",
  "solana-system-interface 2.0.0",
+ "thiserror 1.0.69",
 ]
 
 [[package]]

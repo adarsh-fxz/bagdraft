@@ -18,6 +18,10 @@ pub enum BagdraftError {
     InvalidTiming,
     #[msg("It is not this player's turn")]
     NotYourTurn,
+    #[msg("This wallet has no seat in the room")]
+    NotSeated,
+    #[msg("A captain must be one of the player's own picks")]
+    NotYourPick,
     #[msg("That token is not in the pack or was already picked")]
     SlotUnavailable,
     #[msg("The draft is over")]

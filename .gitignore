@@ -1,0 +1,32 @@
+# Dependencies and builds
+node_modules/
+target/
+.next/
+out/
+dist/
+*.tsbuildinfo
+next-env.d.ts
+
+# Local chain state
+test-ledger/
+.anchor/
+
+# Secrets and keys
+.env
+.env.*
+!.env.example
+*-keypair.json
+keys/
+.vercel/
+
+# Local-only notes and agent files
+CLAUDE.md
+RESEARCH.md
+notes/
+.claude/
+
+# OS and editors
+.DS_Store
+.idea/
+.vscode/
+*.log

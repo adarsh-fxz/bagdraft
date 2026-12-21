@@ -1,8 +1,8 @@
 /**
  * Plays one full room on devnet's TEE rollup: the admin takes a seat, bots fill the
  * rest, the room and its seals are delegated, VRF deals, the crank runs the draft, the
- * admin seals a captain that RPC reads cannot see, both bells ring, and the room settles
- * back on Solana. Exercises every layer the app depends on.
+ * admin's session key picks and seals a captain that RPC reads cannot see, both bells
+ * ring, and the room settles back on Solana. Exercises every layer the app depends on.
  *
  *   BAGDRAFT_FAUCET_KEYPAIR=/path/faucet.json pnpm --filter @bagdraft/scripts smoke
  */
@@ -12,7 +12,7 @@ import {
   getAssociatedTokenAddressSync,
   mintTo,
 } from "@solana/spl-token";
-import { Connection, Keypair } from "@solana/web3.js";
+import { Connection, Keypair, LAMPORTS_PER_SOL } from "@solana/web3.js";
 
 import {
   BagdraftClient,
@@ -25,6 +25,7 @@ import {
   type RoomStateName,
   authenticateTee,
   bagScores,
+  createSessionIx,
   isTaken,
   roomState,
   sealsPda,
@@ -32,6 +33,7 @@ import {
   seatOnClock,
   seatSlots,
   sendInstructions as send,
+  sessionTokenPda,
   teeConnection,
 } from "@bagdraft/sdk";
 
@@ -64,6 +66,18 @@ async function main(): Promise<void> {
   if ((await getAccount(base, token)).amount < BigInt(config.buyIn.toString())) {
     await mintTo(base, admin, config.mint, token, faucet, BigInt(config.buyIn.toString()) * 5n);
   }
+
+  // Wallet players draft through a session key, exactly as the app does.
+  const session = Keypair.generate();
+  const sessionToken = sessionTokenPda(admin.publicKey, session.publicKey);
+  const openSession = createSessionIx({
+    authority: admin.publicKey,
+    sessionSigner: session.publicKey,
+    feePayer: admin.publicKey,
+    validUntil: Math.floor(Date.now() / 1000) + 3600,
+    topUpLamports: BigInt(0.01 * LAMPORTS_PER_SOL),
+  });
+  step("session", await send(base, [openSession], [admin, session]));
 
   const create = await client.createRoomIx({
     creator: admin.publicKey,
@@ -115,23 +129,25 @@ async function main(): Promise<void> {
     if (seatOnClock(room.account) === mySeat) {
       const slot = [...Array(PACK_SIZE).keys()].find((s) => !isTaken(room.account, s))!;
       const pick = await client.pickIx({
-        signer: admin.publicKey,
+        signer: session.publicKey,
         player: admin.publicKey,
         roomId,
         slot,
+        sessionToken,
       });
-      await send(er, [pick], [admin]);
+      await send(er, [pick], [session]);
     }
     const mine = seatSlots(room.account, mySeat);
     if (sealed === null && mine.length > 0) {
       sealed = mine[0]!;
       const seal = await client.sealCaptainIx({
-        signer: admin.publicKey,
+        signer: session.publicKey,
         player: admin.publicKey,
         roomId,
         slot: sealed,
+        sessionToken,
       });
-      const sealSignature = await send(er, [seal], [admin]);
+      const sealSignature = await send(er, [seal], [session]);
       step("seal_captain", `${symbol(room, sealed)} ${sealSignature}`);
       const account = await outsider.getAccountInfo(sealsPda(room.address));
       step("seals read", account ? "READABLE: privacy check failed" : "hidden from outsiders");

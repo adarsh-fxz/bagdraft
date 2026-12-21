@@ -1,0 +1,29 @@
+[package]
+name = "bagdraft-magicsvm-tests"
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+# A separate workspace: MagicSVM needs a newer host toolchain than program builds.
+[workspace]
+
+[dev-dependencies]
+anchor-lang = "=1.2.2"
+anchor-spl = "=1.2.2"
+bagdraft = { path = "../../programs/bagdraft", features = ["no-entrypoint"] }
+ephemeral-rollups-sdk = { version = "=0.20.1", features = ["anchor", "crank", "vrf", "access-control"] }
+hydra-api = "0.2"
+magicsvm = "0.3.1"
+pyth-solana-receiver-sdk = "=2.0.0"
+session-keys = { version = "=3.1.1", features = ["no-entrypoint"] }
+solana-account = "4.3"
+solana-address = "~2.6.1"
+solana-clock = "3"
+solana-hash = "~4.5.0"
+solana-instruction = { version = "~3.4.0", features = ["bincode"] }
+solana-keypair = "3.1.2"
+solana-message = "4.2.4"
+solana-program-pack = "3.1"
+solana-signer = "3.0.1"
+solana-system-interface = { version = "3.2", features = ["bincode"] }
+solana-transaction = { version = "4.1.5", features = ["verify"] }

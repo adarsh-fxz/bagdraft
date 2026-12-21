@@ -12,6 +12,7 @@
     "build": "pnpm -r build",
     "typecheck": "pnpm -r typecheck",
     "test": "pnpm -r test",
+    "test:magicsvm": "anchor build --ignore-keys && cd tests/magicsvm && cargo +stable test",
     "format": "prettier --write .",
     "format:check": "prettier --check ."
   },

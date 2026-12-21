@@ -8,11 +8,13 @@
     "gen:catalog": "tsx src/gen-catalog.ts",
     "check:feeds": "tsx src/check-feeds.ts",
     "setup:devnet": "tsx src/setup-devnet.ts",
-    "smoke": "tsx src/smoke.ts"
+    "smoke": "tsx src/smoke.ts",
+    "check:tee": "tsx src/check-tee.ts"
   },
   "dependencies": {
     "@anchor-lang/core": "1.2.2",
     "@bagdraft/sdk": "workspace:*",
+    "@magicblock-labs/ephemeral-rollups-sdk": "0.20.1",
     "@solana/spl-token": "0.4.15",
     "@solana/web3.js": "1.99.0"
   },

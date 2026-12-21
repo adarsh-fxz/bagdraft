@@ -1,7 +1,8 @@
 /**
- * Plays one full room on devnet: the admin takes a seat, bots fill the rest, the room
- * is delegated, VRF deals, the crank runs the draft and both bells, and the room
- * settles back on Solana. Exercises every layer the app depends on.
+ * Plays one full room on devnet's TEE rollup: the admin takes a seat, bots fill the
+ * rest, the room and its seals are delegated, VRF deals, the crank runs the draft, the
+ * admin seals a captain that RPC reads cannot see, both bells ring, and the room settles
+ * back on Solana. Exercises every layer the app depends on.
  *
  *   BAGDRAFT_FAUCET_KEYPAIR=/path/faucet.json pnpm --filter @bagdraft/scripts smoke
  */
@@ -16,82 +17,66 @@ import { Connection } from "@solana/web3.js";
 import {
   BagdraftClient,
   CATALOG,
-  DEVNET,
+  DEVNET_TEE,
+  EMPTY,
   PACK_SIZE,
   PROGRAM_ID,
   type RoomSnapshot,
   type RoomStateName,
+  authenticateTee,
   bagScores,
   isTaken,
   roomState,
+  sealsPda,
   seatOf,
   seatOnClock,
+  seatSlots,
   sendInstructions as send,
+  teeConnection,
 } from "@bagdraft/sdk";
 
 import { adminKeypair, faucetKeypair, sleep } from "./lib/env";
 
 const MATCH_SECONDS = 60;
+const cluster = DEVNET_TEE;
 
 async function main(): Promise<void> {
   const admin = adminKeypair();
   const faucet = faucetKeypair();
-  const base = new Connection(process.env.BAGDRAFT_BASE_RPC ?? DEVNET.baseRpc, "confirmed");
-  const er = new Connection(DEVNET.erRpc, { commitment: "confirmed", wsEndpoint: DEVNET.erWs });
-  const client = new BagdraftClient(base, er);
+  const base = new Connection(process.env.BAGDRAFT_BASE_RPC ?? cluster.baseRpc, "confirmed");
+  const er = teeConnection(cluster, await authenticateTee(cluster, admin));
+  const client = new BagdraftClient(base, er, cluster);
   const config = await client.fetchConfig();
   const roomId = BigInt(config.nextRoomId.toString());
   const step = (label: string, detail = "") => console.log(`${label.padEnd(14)} ${detail}`);
+  const symbol = (room: RoomSnapshot, slot: number) => CATALOG[room.account.pack[slot]!]!.symbol;
 
   const token = getAssociatedTokenAddressSync(config.mint, admin.publicKey);
-  await send(
-    base,
-    [
-      createAssociatedTokenAccountIdempotentInstruction(
-        admin.publicKey,
-        token,
-        admin.publicKey,
-        config.mint,
-      ),
-    ],
-    [admin],
+  const createToken = createAssociatedTokenAccountIdempotentInstruction(
+    admin.publicKey,
+    token,
+    admin.publicKey,
+    config.mint,
   );
+  await send(base, [createToken], [admin]);
   if ((await getAccount(base, token)).amount < BigInt(config.buyIn.toString())) {
     await mintTo(base, admin, config.mint, token, faucet, BigInt(config.buyIn.toString()) * 5n);
   }
 
-  step(
-    "create_room",
-    await send(
-      base,
-      [
-        await client.createRoomIx({
-          creator: admin.publicKey,
-          config,
-          matchSeconds: MATCH_SECONDS,
-        }),
-      ],
-      [admin],
-    ),
-  );
-  step(
-    "fill_with_bots",
-    await send(
-      base,
-      [
-        await client.fillWithBotsIx({
-          caller: admin.publicKey,
-          roomId,
-          houseVault: config.houseVault,
-        }),
-      ],
-      [admin],
-    ),
-  );
-  step(
-    "start_room",
-    await send(base, [await client.startRoomIx({ payer: admin.publicKey, roomId })], [admin]),
-  );
+  const create = await client.createRoomIx({
+    creator: admin.publicKey,
+    config,
+    matchSeconds: MATCH_SECONDS,
+  });
+  step("create_room", await send(base, [create], [admin]));
+  const fill = await client.fillWithBotsIx({
+    caller: admin.publicKey,
+    roomId,
+    houseVault: config.houseVault,
+  });
+  step("fill_with_bots", await send(base, [fill], [admin]));
+  const start = await client.startRoomIx({ payer: admin.publicKey, roomId });
+  step("start_room", await send(base, [start], [admin]));
 
   const waitFor = async (want: RoomStateName[], timeoutSeconds: number): Promise<RoomSnapshot> => {
     const deadline = Date.now() + timeoutSeconds * 1000;
@@ -112,28 +97,41 @@ async function main(): Promise<void> {
   let room = await waitFor(["dealt"], 90);
   step("dealt", room.account.pack.map((index) => CATALOG[index]!.symbol).join(" "));
 
-  step(
-    "start_draft",
-    await send(er, [await client.startDraftIx({ payer: admin.publicKey, roomId })], [admin]),
-  );
+  const draft = await client.startDraftIx({ payer: admin.publicKey, roomId });
+  step("start_draft", await send(er, [draft], [admin]));
+
   const mySeat = seatOf(room.account, admin.publicKey)!;
+  let sealed: number | null = null;
   let lastPick = 0;
   for (;;) {
     room = await client.fetchRoom(roomId);
-    const state = roomState(room.account);
-    if (state !== "drafting") break;
+    if (roomState(room.account) !== "drafting") break;
     if (room.account.pickNo > lastPick) {
       lastPick = room.account.pickNo;
-      const slot = room.account.picks[lastPick - 1]!;
-      step(`pick ${lastPick}`, CATALOG[room.account.pack[slot]!]!.symbol);
+      step(`pick ${lastPick}`, symbol(room, room.account.picks[lastPick - 1]!));
     }
     if (seatOnClock(room.account) === mySeat) {
       const slot = [...Array(PACK_SIZE).keys()].find((s) => !isTaken(room.account, s))!;
-      await send(
-        er,
-        [await client.pickIx({ signer: admin.publicKey, player: admin.publicKey, roomId, slot })],
-        [admin],
-      );
+      const pick = await client.pickIx({
+        signer: admin.publicKey,
+        player: admin.publicKey,
+        roomId,
+        slot,
+      });
+      await send(er, [pick], [admin]);
+    }
+    const mine = seatSlots(room.account, mySeat);
+    if (sealed === null && mine.length > 0) {
+      sealed = mine[0]!;
+      const seal = await client.sealCaptainIx({
+        signer: admin.publicKey,
+        player: admin.publicKey,
+        roomId,
+        slot: sealed,
+      });
+      step("seal_captain", `${symbol(room, sealed)} ${await send(er, [seal], [admin])}`);
+      const visible = (await er.getAccountInfo(sealsPda(room.address))) !== null;
+      step("seals read", visible ? "READABLE: privacy check failed" : "hidden from RPC");
     }
     await sleep(400);
   }
@@ -141,12 +139,17 @@ async function main(): Promise<void> {
 
   room = await waitFor(["ended"], MATCH_SECONDS + 60);
   const scores = bagScores(room.account).map((ppm) => `${(ppm / 10_000).toFixed(3)}%`);
-  step("ended", `scores ${scores.join(" ")} · winner seat ${room.account.winner}`);
-
+  step("ended", `scores ${scores.join(" ")}, winner seat ${room.account.winner}`);
+  const revealed = room.account.captains[mySeat]!;
   step(
-    "finalize",
-    await send(er, [await client.finalizeIx({ payer: admin.publicKey, room })], [admin]),
+    "captain",
+    revealed === sealed
+      ? `revealed ${symbol(room, revealed)}`
+      : `MISMATCH: sealed ${sealed}, revealed ${revealed === EMPTY ? "none" : revealed}`,
   );
+
+  const finalize = await client.finalizeIx({ payer: admin.publicKey, room });
+  step("finalize", await send(er, [finalize], [admin]));
   for (let i = 0; i < 120; i++) {
     const info = await base.getAccountInfo(room.address);
     if (info?.owner.equals(PROGRAM_ID)) break;

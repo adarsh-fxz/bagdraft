@@ -1,0 +1,37 @@
+[package]
+name = "bagdraft"
+version = "0.1.0"
+description = "Fantasy snake draft of real tokens on MagicBlock Ephemeral Rollups"
+edition = "2021"
+license = "MIT"
+
+[lib]
+crate-type = ["cdylib", "lib"]
+name = "bagdraft"
+
+[features]
+default = []
+cpi = ["no-entrypoint"]
+no-entrypoint = []
+no-idl = []
+no-log-ix-name = []
+idl-build = ["anchor-lang/idl-build", "anchor-spl/idl-build"]
+anchor-debug = []
+custom-heap = []
+custom-panic = []
+
+[dependencies]
+anchor-lang = { version = "=1.2.2", features = ["init-if-needed"] }
+anchor-spl = "=1.2.2"
+ephemeral-rollups-sdk = { version = "=0.20.1", features = ["anchor", "vrf", "crank"] }
+hydra-api = "0.2"
+pyth-solana-receiver-sdk = "=2.0.0"
+session-keys = { version = "=3.1.1", features = ["no-entrypoint"] }
+solana-sha256-hasher = "3.1"
+
+[dev-dependencies]
+# Host-side hashing for unit tests; on-chain builds use the sha256 syscall.
+solana-sha256-hasher = { version = "3.1", features = ["sha2"] }
+
+[lints.rust]
+unexpected_cfgs = { level = "warn", check-cfg = ['cfg(target_os, values("solana"))'] }

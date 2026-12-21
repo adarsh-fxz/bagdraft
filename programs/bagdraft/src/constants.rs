@@ -1,0 +1,49 @@
+use anchor_lang::prelude::*;
+
+use crate::catalog::TIER_COUNT;
+
+pub const CONFIG_SEED: &[u8] = b"config";
+pub const HOUSE_SEED: &[u8] = b"house";
+pub const ROOM_SEED: &[u8] = b"room";
+pub const VAULT_SEED: &[u8] = b"vault";
+
+/// Players per room.
+pub const SEATS: usize = 6;
+/// Picks per player. The order snakes: it reverses every round.
+pub const ROUNDS: usize = 3;
+/// Tokens dealt per room: one for every pick.
+pub const PACK_SIZE: usize = SEATS * ROUNDS;
+/// The pack is dealt evenly from each tier.
+pub const PACK_PER_TIER: usize = PACK_SIZE / TIER_COUNT;
+
+/// Marks an empty pick or seat slot.
+pub const EMPTY: u8 = u8::MAX;
+
+/// Largest accepted gap between an oracle publish time and the rollup clock.
+pub const MAX_PRICE_AGE_SECONDS: i64 = 10;
+
+/// Scores are bag returns in parts per million (10_000 ppm = 1%).
+pub const SCORE_SCALE: i128 = 1_000_000;
+
+/// Payout split of the pot, in basis points. The house keeps the remainder (5% plus dust).
+pub const BPS: u64 = 10_000;
+pub const WINNER_SHARE_BPS: u64 = 7_000;
+pub const RUNNER_UP_SHARE_BPS: u64 = 2_500;
+
+pub const MIN_MATCH_SECONDS: u32 = 60;
+pub const MAX_MATCH_SECONDS: u32 = 86_400;
+
+/// A deal request can be retried once it has been pending this long.
+pub const DEAL_RETRY_SECONDS: i64 = 30;
+
+/// Seed of the single Hydra crank each room sponsors: `["crank", room, CRANK_SEED]`.
+pub const CRANK_SEED: [u8; 32] = [0u8; 32];
+
+/// Pessimistic tick rate used to bound the crank's iteration count.
+pub const MAX_TICKS_PER_SECOND: u64 = 4;
+/// Extra crank lifetime after the bell, so `finalize` has time to land.
+pub const CRANK_GRACE_SECONDS: u64 = 600;
+
+/// The legacy Magic program and vault that Hydra's ephemeral `Create` and `Cancel` expect.
+pub const HYDRA_MAGIC_PROGRAM_ID: Pubkey = pubkey!("Magic11111111111111111111111111111111111111");
+pub const HYDRA_MAGIC_VAULT_ID: Pubkey = pubkey!("MagicVau1t999999999999999999999999999999999");

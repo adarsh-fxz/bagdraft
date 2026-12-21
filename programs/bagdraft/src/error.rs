@@ -1,0 +1,39 @@
+use anchor_lang::prelude::*;
+
+#[error_code]
+pub enum BagdraftError {
+    #[msg("The room is not in the state this instruction needs")]
+    WrongState,
+    #[msg("The room is full")]
+    RoomFull,
+    #[msg("This wallet already has a seat in the room")]
+    AlreadySeated,
+    #[msg("The room needs every seat filled first")]
+    RoomNotFull,
+    #[msg("Bots can join only after the fill window, unless the creator asks")]
+    FillWindowOpen,
+    #[msg("Match length is out of range")]
+    InvalidMatchLength,
+    #[msg("Timing parameter is out of range")]
+    InvalidTiming,
+    #[msg("It is not this player's turn")]
+    NotYourTurn,
+    #[msg("That token is not in the pack or was already picked")]
+    SlotUnavailable,
+    #[msg("The draft is over")]
+    DraftOver,
+    #[msg("A deal is already pending")]
+    DealPending,
+    #[msg("Unexpected price feed account")]
+    WrongFeed,
+    #[msg("The price feed is stale or invalid")]
+    StalePrice,
+    #[msg("Unexpected crank account")]
+    WrongCrank,
+    #[msg("Unexpected payout account")]
+    WrongPayoutAccount,
+    #[msg("The house vault cannot cover the bot seats")]
+    HouseUnderfunded,
+    #[msg("Arithmetic overflow")]
+    Overflow,
+}

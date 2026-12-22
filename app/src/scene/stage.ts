@@ -1,16 +1,18 @@
+import { enter, newCelebration } from "./celebrate";
 import { type Orientation, orientationNow } from "./layout";
 import { EMPTY_SCENE, type SceneModel, type ScenePhase } from "./model";
 import { paintGifts } from "./paint/gifts";
+import { paintPodium } from "./paint/podium";
 import { paintRace } from "./paint/race";
-import { paintPodium, paintTitle, paintTree } from "./paint/tree";
+import { paintTitle, paintTree } from "./paint/tree";
 import {
   type SceneSound,
   arrive,
   captainIndex,
   chooseGift,
   clearFinish,
-  dropWinnings,
   isBusy,
+  landAll,
   step,
   throwPick,
   throwSnowball,
@@ -143,8 +145,11 @@ export class Stage {
 
     if (model.phase !== previous.phase) {
       if (model.phase === "race") this.placeSleds();
+      world.papers = [];
+      world.celebration = null;
       if (model.phase === "podium" && model.winner !== null && !this.options.still) {
-        dropWinnings(world, model.winner);
+        world.puffs = [];
+        world.celebration = newCelebration(model.winner, model.winner === model.me);
       }
     }
     if (model.phase === "race" && this.options.still) this.placeSleds();
@@ -159,10 +164,22 @@ export class Stage {
       world.sleds[seat]!.x = START[this.orientation] + scale * (model.totals[seat] ?? 0);
       world.sleds[seat]!.speed = 0;
     });
-    // Ornaments still in the air belong in their bags by now.
-    for (const flight of world.flying) settle(world, flight.slot, flight.seat, flight.index);
-    world.flying = [];
+    landAll(world);
     clearFinish(world);
+  }
+
+  /** The winner comes in once there is something to see. */
+  private welcomeWinner(): void {
+    const { world, view, sprites } = this;
+    if (!view || !world.celebration?.waiting || !sprites.settled(SPRITES.podium)) return;
+    enter(world, view.left, view.orientation);
+  }
+
+  /** A throw is aimed at one shape of the stage, so turning the window ends it. */
+  private endCelebration(): void {
+    landAll(this.world);
+    this.world.celebration = null;
+    this.world.papers = [];
   }
 
   private snowball(from: number, to: number): void {
@@ -213,6 +230,7 @@ export class Stage {
     this.font = style.fontFamily;
     this.sprites.resize();
     if (turned && this.model.phase === "race") this.placeSleds();
+    if (turned && this.model.phase === "podium") this.endCelebration();
     this.refresh();
   }
 
@@ -235,6 +253,7 @@ export class Stage {
     if (this.asleep) return;
     const elapsed = this.lastTick ? now - this.lastTick : 16;
     this.lastTick = now;
+    this.welcomeWinner();
     this.pending = Math.min(MAX_CATCH_UP, this.pending + elapsed / 1000);
     while (this.pending >= STEP) {
       step(this.world, this.model, this.orientation, STEP, this.play, this.onHit);

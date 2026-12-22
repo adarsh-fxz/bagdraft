@@ -1,6 +1,8 @@
+import type { Celebration } from "./celebrate";
 import { type Bag, newBag, restingBall } from "./physics/bag";
 import { type Gift, newGift } from "./physics/gift";
 import type { Flight, Pendulum } from "./physics/ornament";
+import type { Paper } from "./physics/paper";
 import { type Sled, TRACK_SPEED, newSled } from "./physics/sled";
 
 /** A picked ornament on its way to a bag. */
@@ -8,6 +10,8 @@ export interface FlyingOrnament extends Flight {
   slot: number;
   seat: number;
   index: number;
+  /** Seconds until it leaves the hand. */
+  delay: number;
   angle: number;
   spin: number;
   /** Radius when it leaves the tree and when it reaches the bag. */
@@ -66,6 +70,9 @@ export interface World {
   raceScale: number | null;
   snowballs: Snowball[];
   puffs: Puff[];
+  /** The winner's entrance on the result screen, while it lasts. */
+  celebration: Celebration | null;
+  papers: Paper[];
   snow: Snowflake[];
   /** The tree lights flare where an ornament was picked. */
   flare: { x: number; y: number; elapsed: number } | null;
@@ -106,6 +113,8 @@ export function newWorld(): World {
     raceScale: null,
     snowballs: [],
     puffs: [],
+    celebration: null,
+    papers: [],
     snow: Array.from({ length: FLAKES }, () => ({
       x: random(),
       y: random(),

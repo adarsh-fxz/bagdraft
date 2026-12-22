@@ -113,6 +113,16 @@ export function shadow(
 export const powder = (ctx: Context, x: number, y: number, r: number, alpha: number) =>
   put(ctx, snowStamp(), x, y, r, r, alpha);
 
+/** The snow that one seat's sled has thrown up. */
+export function paintPuffs({ ctx, world }: Frame, seat: number): void {
+  for (const puff of world.puffs) {
+    if (puff.seat !== seat) continue;
+    const age = puff.elapsed / puff.duration;
+    powder(ctx, puff.x, puff.y, puff.radius * (1 + age * 1.3), 0.8 * (1 - age) ** 1.4);
+  }
+  ctx.globalAlpha = 1;
+}
+
 const PORTRAIT_FLAKES = 40;
 
 export function paintSnowfall({ ctx, view, world }: Frame, strength: number): void {

@@ -77,6 +77,21 @@ export function paintSledShadow(
   shadow(ctx, x + 10 * scale, y - 11 * scale, 310 * scale, 35 * scale, 0.5);
 }
 
+/** An ornament in or above a sled's bag, in sled sprite pixels. */
+interface Carried {
+  slot: number;
+  x: number;
+  y: number;
+  angle: number;
+}
+
+interface SledOptions {
+  pitch?: number;
+  lamplight?: number;
+  /** Ornaments thrown out of the bag: they rise from behind its front. */
+  aloft?: readonly Carried[];
+}
+
 const SLED_SHEET = { columns: 2, rows: 3 };
 
 /** Draws a seat's sled with everything in its bag, standing on (x, y). */
@@ -86,7 +101,7 @@ export function paintSled(
   x: number,
   y: number,
   scale: number,
-  { pitch = 0, lamplight = 0 }: { pitch?: number; lamplight?: number } = {},
+  { pitch = 0, lamplight = 0, aloft = [] }: SledOptions = {},
 ): void {
   const { ctx, view, sprites, world, model } = frame;
   const sheet = sprites.get("sleds");
@@ -113,7 +128,7 @@ export function paintSled(
   ctx.scale(scale, scale);
   ctx.translate(-SLED.anchor.x, -SLED.anchor.y);
   ctx.drawImage(sled, 0, 0, SLED.width, SLED.height);
-  for (const ball of world.bags[seat]!) {
+  for (const ball of [...world.bags[seat]!, ...aloft]) {
     const token = ball && model.pack?.[ball.slot];
     if (token == null) continue;
     paintOrnament(frame, token, ball!.x, ball!.y, SLED.bag.ball, {

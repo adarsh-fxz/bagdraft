@@ -2,10 +2,11 @@
 
 import { type RoomSnapshot, catalogToken, payouts, toBigInt } from "@bagdraft/sdk";
 
-import { Button } from "@/components/ui/button";
+import Link from "next/link";
+
+import { Button, buttonStyle } from "@/components/ui/button";
 import { Face, Ornament } from "@/components/ui/sprites";
 import { useCopy } from "@/hooks/use-copy";
-import { useOpenRoom } from "@/hooks/use-open-room";
 import { explorerAccount } from "@/lib/chain";
 import { ordinal, pct, trend, usd } from "@/lib/format";
 import { type Game, type GameSeat, finalRanking } from "@/lib/game";
@@ -25,7 +26,6 @@ const wins = (seat: GameSeat, amount: string) =>
 /** The winner, everyone's unwrapped captain, and what each place was paid. */
 export function ResultScreen({ room, game, pack }: ResultScreenProps) {
   const { account } = room;
-  const { playNow, opening, error } = useOpenRoom();
   const { copied, copy } = useCopy();
   const split = payouts(account);
   const order = finalRanking(account);
@@ -40,7 +40,7 @@ export function ResultScreen({ room, game, pack }: ResultScreenProps) {
   };
 
   return (
-    <section className="absolute top-27 right-10 mr-(--reach) w-145 rounded-2xl bg-board p-8 pb-6 shadow-panel portrait:inset-x-3 portrait:top-115 portrait:w-auto portrait:p-4 portrait:pb-3">
+    <section className="absolute top-27 right-10 mr-(--reach) w-145 rounded-2xl bg-board p-8 pb-6 shadow-panel transition duration-500 ease-out starting:translate-y-10 starting:opacity-0 portrait:inset-x-3 portrait:top-115 portrait:w-auto portrait:p-4 portrait:pb-3">
       <h1 className="font-display text-5xl font-extrabold portrait:text-2xl">
         {wins(winner, prizes[0]!)}
       </h1>
@@ -102,13 +102,12 @@ export function ResultScreen({ room, game, pack }: ResultScreenProps) {
       </ol>
 
       <div className="mt-5 flex gap-3 portrait:mt-2 portrait:gap-2">
-        <Button
-          onClick={playNow}
-          disabled={opening}
-          className="portrait:h-11.5 portrait:flex-1 portrait:px-2 portrait:text-base"
+        <Link
+          href="/"
+          className={`${buttonStyle()} portrait:h-11.5 portrait:flex-1 portrait:px-2 portrait:text-base`}
         >
-          {opening ? "Opening your room…" : "Play again"}
-        </Button>
+          Go back
+        </Link>
         <Button
           variant="raised"
           onClick={share}
@@ -117,11 +116,6 @@ export function ResultScreen({ room, game, pack }: ResultScreenProps) {
           {copied ? "Copied" : "Share result"}
         </Button>
       </div>
-      {error && (
-        <p role="alert" className="mt-3 text-sm text-loss">
-          {error}
-        </p>
-      )}
 
       <p aria-live="polite" className="mt-4 text-sm text-mute portrait:mt-2 portrait:text-xs">
         {settled ? "Paid out on Solana." : "Paying out on Solana…"}{" "}

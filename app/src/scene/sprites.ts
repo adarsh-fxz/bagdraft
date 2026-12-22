@@ -40,6 +40,7 @@ export interface Region {
  */
 export class Sprites {
   private readonly loaded = new Map<SpriteName, HTMLImageElement>();
+  private readonly failed = new Set<SpriteName>();
   private readonly scaled = new Map<string, HTMLCanvasElement>();
 
   constructor(private readonly onLoad: () => void) {}
@@ -54,8 +55,14 @@ export class Sprites {
         })
         .catch(() => {
           // The scene still works without a sprite; the interface carries the information.
+          this.failed.add(name);
         });
     }
+  }
+
+  /** Whether nothing in the list is still on its way. */
+  settled(names: readonly SpriteName[]): boolean {
+    return names.every((name) => this.loaded.has(name) || this.failed.has(name));
   }
 
   get(name: SpriteName): HTMLImageElement | null {

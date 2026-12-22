@@ -46,6 +46,17 @@ const EFFECTS = {
   ],
   bell: [...bellStrike(0, 1.6), ...bellStrike(0.55, 1.6), ...bellStrike(1.1, 2)],
   toss: [{ frequency: 500, at: 0, length: 0.2, volume: 0.04, glideTo: 1000 }],
+  pop: [
+    { frequency: 520, at: 0, length: 0.11, volume: 0.09, wave: "triangle", glideTo: 150 },
+    { frequency: 3520, at: 0.02, length: 0.3, volume: 0.008 },
+  ],
+  cheer: [
+    { frequency: 784, at: 0, length: 0.3, volume: 0.06 },
+    { frequency: 988, at: 0.12, length: 0.3, volume: 0.06 },
+    { frequency: 1175, at: 0.24, length: 0.35, volume: 0.06 },
+    { frequency: 1568, at: 0.4, length: 1.1, volume: 0.07 },
+    { frequency: 1976, at: 0.4, length: 0.9, volume: 0.03 },
+  ],
   splat: [{ frequency: 180, at: 0, length: 0.12, volume: 0.12, wave: "triangle", glideTo: 70 }],
 } satisfies Record<string, Tone[]>;
 

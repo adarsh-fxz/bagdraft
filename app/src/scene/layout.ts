@@ -137,8 +137,11 @@ export const GIFT_SPRITE = {
   rest: 346,
 } as const;
 
-/** Where the winner's sled stands on the result screen, and its scale. */
+/**
+ * Where the winner's sled stands on the result screen, its scale, and how high above its
+ * bag the winner throws an ornament.
+ */
 export const PODIUM = {
-  landscape: { x: 36, y: 80, scale: 54 / 660 },
-  portrait: { x: 19.5, y: 44.5, scale: 33 / 660 },
+  landscape: { x: 36, y: 80, scale: 54 / 660, reach: 38 },
+  portrait: { x: 19.5, y: 44.5, scale: 33 / 660, reach: 17 },
 } as const;

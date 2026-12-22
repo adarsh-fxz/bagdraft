@@ -1,3 +1,4 @@
+import { type CelebrationSound, bagInertia, stepCelebration } from "./celebrate";
 import {
   GIFTS,
   GIFT_SPRITE,
@@ -29,7 +30,7 @@ import {
 import type { FlyingOrnament, World } from "./world";
 import { settle } from "./world";
 
-export type SceneSound = "clink" | "tink" | "lid" | "toss" | "splat";
+export type SceneSound = "clink" | "tink" | "lid" | "splat" | CelebrationSound;
 type Play = (sound: SceneSound) => void;
 
 const THROW_SECONDS = { landscape: 0.85, portrait: 0.72 } as const;
@@ -46,7 +47,13 @@ const SOFT_IMPACT = 110;
 export const heroSeat = (model: SceneModel) => model.me ?? 0;
 
 const shownOnStage = (seat: number, model: SceneModel, orientation: Orientation) =>
-  orientation === "landscape" || seat === heroSeat(model);
+  orientation === "landscape" || model.phase === "podium" || seat === heroSeat(model);
+
+/** Where a seat's sled stands, and its scale: on the podium or beside the tree. */
+const standing = (seat: number, model: SceneModel, orientation: Orientation) =>
+  model.phase === "podium"
+    ? PODIUM[orientation]
+    : { ...sledPoint(seat, orientation), scale: sledScale(orientation) };
 
 /** Where a pick flies to: the mouth of the seat's bag, or its slot in the phone's list. */
 function destination(model: SceneModel, seat: number, index: number, orientation: Orientation) {
@@ -71,6 +78,7 @@ export function throwPick(
   world.flying.push({
     ...flight,
     ...pick,
+    delay: 0,
     angle: world.hung[pick.slot]!.angle,
     spin: Math.max(-7, Math.min(7, flight.vx / 9)),
     fromRadius: hanger.r,
@@ -84,16 +92,15 @@ function land(world: World, flight: FlyingOrnament, model: SceneModel, orientati
     settle(world, flight.slot, flight.seat, flight.index);
     return;
   }
-  const scale = sledScale(orientation);
-  const sled = sledPoint(flight.seat, orientation);
+  const { x, y, scale } = standing(flight.seat, model, orientation);
   world.bags[flight.seat]![flight.index] = movingBall(flight.slot, {
-    x: clamp((flight.x - sled.x) / scale + SLED.anchor.x, 134, 226),
-    y: Math.min(SLED.bag.mouth, (flight.y - sled.y) / scale + SLED.anchor.y),
-    // The sack's rim takes most of the sideways speed.
+    x: clamp((flight.x - x) / scale + SLED.anchor.x, 134, 226),
+    y: Math.min(SLED.bag.mouth, (flight.y - y) / scale + SLED.anchor.y),
+    // The sack's rim takes most of the sideways speed and of the spin.
     vx: (flight.vx / scale) * 0.25,
     vy: Math.min(1500, flight.vy / scale),
     angle: flight.angle,
-    spin: flight.spin,
+    spin: flight.spin * 0.1,
   });
 }
 
@@ -103,20 +110,10 @@ export function arrive(world: World, seat: number, fromLeft: boolean): void {
   world.arrivals[seat] = { offset: fromLeft ? -ARRIVAL_DISTANCE : ARRIVAL_DISTANCE, speed: 0 };
 }
 
-/** The winner's tokens drop into the bag one after another. */
-export function dropWinnings(world: World, seat: number): void {
-  world.bags[seat] = world.bags[seat]!.map(
-    (ball, index) =>
-      ball &&
-      movingBall(ball.slot, {
-        x: 180 + (index - 1) * 22,
-        y: -260 - index * 170,
-        vx: 0,
-        vy: 0,
-        angle: ball.angle,
-        spin: (index - 1) * 2,
-      }),
-  );
+/** Puts every ornament that is still in the air into its bag. */
+export function landAll(world: World): void {
+  for (const flight of world.flying) settle(world, flight.slot, flight.seat, flight.index);
+  world.flying = [];
 }
 
 export function chooseGift(world: World, index: number | null, instantly: boolean): void {
@@ -327,6 +324,7 @@ export function step(
   }
 
   world.flying = world.flying.filter((flight) => {
+    if ((flight.delay -= dt) > 0) return true;
     flight.angle += flight.spin * dt;
     if (fly(flight, dt)) return true;
     land(world, flight, model, orientation);
@@ -336,11 +334,14 @@ export function step(
   if (model.phase === "race") {
     stepRace(world, model, orientation, dt, onHit, onImpact);
   } else {
-    const scale = model.phase === "podium" ? PODIUM[orientation].scale : sledScale(orientation);
-    for (const bag of world.bags) {
-      if (bag.some((ball) => ball && !ball.resting)) stepBag(bag, dt, GRAVITY / scale, 0, onImpact);
-    }
+    world.bags.forEach((bag, seat) => {
+      const { scale } = standing(seat, model, orientation);
+      const push = seat === world.celebration?.seat ? bagInertia(world) / scale : 0;
+      if (push === 0 && bag.every((ball) => !ball || ball.resting)) return;
+      stepBag(bag, dt, GRAVITY / scale, push, onImpact);
+    });
   }
+  if (model.phase === "podium") stepCelebration(world, orientation, dt, play);
   if (model.phase === "gifts") {
     for (const gift of world.gifts) {
       stepGift(gift, giftHeight(orientation), dt, (sound) =>
@@ -357,6 +358,8 @@ export const isBusy = (world: World, model: SceneModel): boolean =>
   world.flying.length > 0 ||
   world.arrivals.some((arrival) => arrival.offset !== 0) ||
   world.gifts.some((gift) => gift.moving) ||
+  world.celebration !== null ||
+  world.papers.some((paper) => !paper.resting) ||
   world.bags.some((bag) => bag.some((ball) => ball && !ball.resting)) ||
   (model.pack !== null && world.dealtFor < 2);
 

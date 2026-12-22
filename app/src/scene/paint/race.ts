@@ -14,7 +14,7 @@ import {
 } from "../track";
 import type { Frame } from "../view";
 
-import { bulb, lightPool, lit, paintSnowfall, powder } from "./light";
+import { bulb, lightPool, lit, paintPuffs, paintSnowfall } from "./light";
 import { paintSled, paintSledShadow } from "./objects";
 
 /** The track image: one tile is this wide in track units and 90 units tall. */
@@ -179,15 +179,6 @@ function paintFinish({ ctx, view, world }: Frame): void {
       ctx.fill();
     }
   }
-}
-
-function paintPuffs({ ctx, world }: Frame, seat: number): void {
-  for (const puff of world.puffs) {
-    if (puff.seat !== seat) continue;
-    const age = puff.elapsed / puff.duration;
-    powder(ctx, puff.x, puff.y, puff.radius * (1 + age * 1.3), 0.8 * (1 - age) ** 1.4);
-  }
-  ctx.globalAlpha = 1;
 }
 
 /** One lane: runner tracks, the sled with its lantern, and the snow it throws up. */

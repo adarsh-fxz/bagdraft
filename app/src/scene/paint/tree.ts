@@ -1,4 +1,4 @@
-import { HANGERS, PODIUM, STAR, sledPoint, sledScale } from "../layout";
+import { HANGERS, STAR, sledPoint, sledScale } from "../layout";
 import lights from "../tree-lights.json";
 import type { Frame } from "../view";
 
@@ -97,14 +97,5 @@ export function paintTree(frame: Frame): void {
     const r = flight.fromRadius + (flight.toRadius - flight.fromRadius) * progress;
     paintOrnament(frame, token, flight.x, flight.y, r, { angle: flight.angle, resizing: true });
   }
-  paintSnowfall(frame, 0.9);
-}
-
-export function paintPodium(frame: Frame): void {
-  const { ctx, view, model } = frame;
-  if (model.winner === null) return;
-  const { x, y, scale } = PODIUM[view.orientation];
-  paintSledShadow(ctx, x, y, scale);
-  paintSled(frame, model.winner, x, y, scale);
   paintSnowfall(frame, 0.9);
 }

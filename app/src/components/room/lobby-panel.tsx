@@ -15,7 +15,7 @@ import { useCopy } from "@/hooks/use-copy";
 import { useNow } from "@/hooks/use-now";
 import { askForPlayer } from "@/lib/ask-player";
 import { client } from "@/lib/chain";
-import { usd } from "@/lib/format";
+import { duration, usd } from "@/lib/format";
 import type { Game } from "@/lib/game";
 import { fillWithBots, joinRoom } from "@/lib/rooms";
 import { type Player, sendAsOwner } from "@/lib/wallet";
@@ -63,8 +63,8 @@ export function LobbyPanel({ room, game, config, player }: LobbyPanelProps) {
       </h2>
       <p className="mt-2 text-base text-pretty text-mute portrait:text-sm">
         {seated
-          ? `Your ${usd(toBigInt(account.buyIn))} is in. The draft starts when all six sleds are taken.`
-          : `Joining costs ${usd(toBigInt(account.buyIn))} in test dollars, which we give you.`}
+          ? `Your ${usd(toBigInt(account.buyIn))} is in. The draft starts when all six sleds are taken, then the bags race for ${duration(game.matchSeconds)}.`
+          : `Joining costs ${usd(toBigInt(account.buyIn))} in test dollars, which we give you. The race lasts ${duration(game.matchSeconds)}.`}
       </p>
 
       <div className="mt-5 flex flex-col gap-2.5 portrait:mt-3 portrait:grid portrait:grid-cols-2 portrait:gap-2">

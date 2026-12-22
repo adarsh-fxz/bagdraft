@@ -27,8 +27,11 @@ import {
 export const SESSION_SECONDS = 60 * 60;
 /** SOL moved to the session key so it can pay for the room steps it drives. */
 const SESSION_TOP_UP = BigInt(0.01 * LAMPORTS_PER_SOL);
-/** A stored session is reused only while at least this much of it is left. */
-const SESSION_MARGIN_SECONDS = 2 * 60;
+/**
+ * A stored session is reused only while it can still see a whole draft through, with some
+ * time in the lobby. After the draft the player has nothing left to sign.
+ */
+const SESSION_MARGIN_SECONDS = 6 * 60;
 
 const BURNER_KEY = "bagdraft.player-key";
 /** Holds the name of the connected wallet, or `GUEST`, so that a reload keeps it. */

@@ -1,6 +1,6 @@
 "use client";
 
-import { SEATS, seatOf } from "@bagdraft/sdk";
+import { SEATS, payouts, toBigInt } from "@bagdraft/sdk";
 import type { PublicKey } from "@solana/web3.js";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -8,32 +8,38 @@ import { useRouter } from "next/navigation";
 import { Button, buttonStyle } from "@/components/ui/button";
 import { Face } from "@/components/ui/sprites";
 import { useAction } from "@/hooks/use-action";
+import { useNow } from "@/hooks/use-now";
 import { useRecentRooms } from "@/hooks/use-recent-rooms";
 import { askForPlayer } from "@/lib/ask-player";
+import { ago, duration, ordinal, pct, trend, usd } from "@/lib/format";
+import { type Game, finalRanking, viewRoom } from "@/lib/game";
 import type { Listing } from "@/lib/recent-rooms";
 import { joinRoom } from "@/lib/rooms";
 import { useWallet } from "@/lib/wallet";
 
 const STATUS: Record<Listing["state"], string> = {
-  open: "",
+  open: "Starting",
   starting: "Playing now",
   dealing: "Playing now",
   dealt: "Playing now",
   drafting: "Playing now",
   live: "Playing now",
   playing: "Playing now",
-  ended: "Paying out",
+  ended: "Finished",
   settled: "Finished",
   cancelled: "Called off",
 };
 
-const isWaiting = ({ state, account }: Listing) =>
-  state === "open" && account !== null && account.seatCount < SEATS;
+/** Longest usual time from opening a room to its race: the lobby, the deal and the draft. */
+const PREPARING_SECONDS = 15 * 60;
+
+const isWaiting = ({ state, account }: Listing) => state === "open" && account.seatCount < SEATS;
 
 /** Rooms with free sleds first, then the newest ones to watch or look back at. */
 export function RoomList() {
   const { rooms, failed } = useRecentRooms();
   const player = useWallet((state) => state.player);
+  const now = useNow(15_000);
   const router = useRouter();
   const { busy, error, run } = useAction<string>();
 
@@ -71,6 +77,7 @@ export function RoomList() {
             key={room.id.toString()}
             room={room}
             viewer={player?.authority ?? null}
+            now={now}
             joining={busy === room.id.toString()}
             disabled={busy !== null}
             onJoin={() => void join(room.id)}
@@ -84,35 +91,57 @@ export function RoomList() {
 interface RoomRowProps {
   room: Listing;
   viewer: PublicKey | null;
+  /** Unix seconds. */
+  now: number;
   joining: boolean;
   disabled: boolean;
   onJoin: () => void;
 }
 
-function RoomRow({ room, viewer, joining, disabled, onJoin }: RoomRowProps) {
+function RoomRow({ room, viewer, now, joining, disabled, onJoin }: RoomRowProps) {
   const { id, state, account } = room;
+  const game = viewRoom(room, viewer);
+  const seated = game.me !== null;
   const waiting = isWaiting(room);
-  const seated = account !== null && viewer !== null && seatOf(account, viewer) !== null;
-  const taken = account?.seatCount ?? SEATS;
   const finished = state === "settled" || state === "ended";
+  // Solana does not see a race end on the rollup, only that the room should be back by now.
+  const overdue =
+    state === "playing" &&
+    now - Number(toBigInt(account.createdAt)) > PREPARING_SECONDS + game.matchSeconds;
+  const since = finished ? game.endsAt : Number(toBigInt(account.createdAt));
 
   return (
-    <li className="flex flex-wrap items-center gap-x-5 gap-y-2 py-4">
-      <span className="tabular w-24 text-lg font-bold">Room {id.toString()}</span>
-      <span className="flex -space-x-2 max-sm:order-last max-sm:w-full">
+    <li className="grid grid-cols-[1fr_auto] items-center gap-x-5 gap-y-3 py-4 xl:grid-cols-[9.5rem_auto_1fr_auto]">
+      <div>
+        <p className="tabular text-lg leading-tight font-bold">Room {id.toString()}</p>
+        <p className="tabular text-sm whitespace-nowrap text-mute">
+          {duration(game.matchSeconds)} race · {ago(now - since)}
+        </p>
+      </div>
+      <span className="flex -space-x-2 max-xl:order-1">
         {Array.from({ length: SEATS }, (_, seat) => (
           <Face
             key={seat}
             seat={seat}
             size={8}
-            className={`ring-2 ring-navy ${seat < taken ? "" : "opacity-25 grayscale"}`}
+            className={`ring-2 ${
+              finished && seat === account.winner ? "relative z-1 ring-gold" : "ring-navy"
+            } ${seat < account.seatCount ? "" : "opacity-25 grayscale"}`}
           />
         ))}
       </span>
-      <span className="text-sm text-mute">
-        {waiting ? `${SEATS - taken} free` : state === "open" ? "Starting" : STATUS[state]}
-      </span>
-      <span className="ml-auto">
+      <div className="text-sm text-mute max-xl:order-1 max-xl:text-right">
+        {finished ? (
+          <Outcome room={room} game={game} />
+        ) : waiting ? (
+          `${SEATS - account.seatCount} free`
+        ) : overdue ? (
+          "Waiting for its payout"
+        ) : (
+          STATUS[state]
+        )}
+      </div>
+      <div className="text-right">
         {waiting && !seated ? (
           <Button size="sm" onClick={onJoin} disabled={disabled}>
             {joining ? "Joining…" : "Take a sled"}
@@ -120,11 +149,29 @@ function RoomRow({ room, viewer, joining, disabled, onJoin }: RoomRowProps) {
         ) : (
           state !== "cancelled" && (
             <Link href={`/room/${id}`} className={buttonStyle("raised", "sm")}>
-              {seated && !finished ? "Back to my room" : finished ? "See result" : "Watch"}
+              {finished || overdue ? "See result" : seated ? "Back to my room" : "Watch"}
             </Link>
           )
         )}
-      </span>
+      </div>
     </li>
+  );
+}
+
+/** Who won and with what return, and the viewer's own place. */
+function Outcome({ room: { account }, game }: { room: Listing; game: Game }) {
+  const order = finalRanking(account);
+  const winner = game.seats[account.winner]!;
+  const score = Number(toBigInt(account.scores[account.winner]!));
+  return (
+    <>
+      <p className={`font-semibold ${winner.mine ? "text-gold" : "text-chalk"}`}>
+        {winner.name} won {usd(payouts(account).winner)}
+      </p>
+      <p>
+        <span className={`tabular font-semibold ${trend(score)}`}>{pct(score)}</span>
+        {game.me !== null && !winner.mine && ` · You came ${ordinal(order.indexOf(game.me) + 1)}`}
+      </p>
+    </>
   );
 }

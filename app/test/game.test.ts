@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { percentAxis, smoothPath } from "../src/lib/chart";
-import { price } from "../src/lib/format";
+import { ago, duration, price } from "../src/lib/format";
 import { ranking } from "../src/lib/game";
 import { priceLine } from "../src/lib/price-line";
 import { addSample, calm, newHistory, trailOf } from "../src/lib/race-history";
@@ -146,6 +146,30 @@ describe("the scene", () => {
     expect(model.totals).toEqual([1.2345, -0.05]);
     expect(model.endsAt).toBe(120);
     expect(model.bots).toEqual([1]);
+  });
+});
+
+describe("race lengths and times", () => {
+  it("names every race length and its halfway mark", () => {
+    expect([60, 120, 300, 600].map(duration)).toEqual(["1 min", "2 min", "5 min", "10 min"]);
+    expect([60, 120, 300, 600].map((seconds) => duration(seconds / 2))).toEqual([
+      "30 s",
+      "1 min",
+      "2.5 min",
+      "5 min",
+    ]);
+  });
+
+  it("rounds the time since a race down to one unit", () => {
+    expect([-2, 59, 60, 3_599, 3_600, 86_399, 172_800].map(ago)).toEqual([
+      "just now",
+      "just now",
+      "1 min ago",
+      "59 min ago",
+      "1 h ago",
+      "23 h ago",
+      "2 d ago",
+    ]);
   });
 });
 

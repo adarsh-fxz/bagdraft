@@ -2,17 +2,17 @@ import { type RoomSnapshot, SEATS, isBot, payouts, roomState } from "@bagdraft/s
 import type { Metadata } from "next";
 import Link from "next/link";
 
-import { client } from "@/lib/chain";
-import { shortKey, usd } from "@/lib/format";
+import { FIRST_ROOM, client } from "@/lib/chain";
+import { duration, shortKey, usd } from "@/lib/format";
 
 export const revalidate = 30;
 
 export const metadata: Metadata = { title: "BAGDRAFT: stats" };
 
 function summarize(rooms: RoomSnapshot[]) {
-  const finished = rooms.filter(({ account }) => {
+  const finished = rooms.filter(({ id, account }) => {
     const state = roomState(account);
-    return state === "ended" || state === "settled";
+    return id >= FIRST_ROOM && (state === "ended" || state === "settled");
   });
   const players = new Set<string>();
   let humanSeats = 0;
@@ -75,7 +75,8 @@ export default async function StatsPage() {
               <li key={id.toString()} className="flex items-center gap-6 py-4">
                 <span className="tabular w-24 text-lg font-bold">Room {id.toString()}</span>
                 <span className="text-mute">
-                  {winner} took {usd(payouts(account).winner)}
+                  {winner} took {usd(payouts(account).winner)} in a {duration(account.matchSeconds)}{" "}
+                  race
                 </span>
                 <Link
                   href={`/room/${id}`}

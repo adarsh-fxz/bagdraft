@@ -66,7 +66,10 @@ function seatName(room: RoomAccount, seat: number, me: number | null): string {
   return `Bot ${ordinal}`;
 }
 
-export function viewRoom({ id, account }: RoomSnapshot, viewer: PublicKey | null): Game {
+export function viewRoom(
+  { id, account }: Pick<RoomSnapshot, "id" | "account">,
+  viewer: PublicKey | null,
+): Game {
   const me = viewer && seatOf(account, viewer);
   const onClock = seatOnClock(account);
   const state = roomState(account);

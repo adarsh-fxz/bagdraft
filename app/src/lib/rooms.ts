@@ -9,13 +9,11 @@ import { sendAsOwner, useWallet } from "./wallet";
 /** Share of the pot at the standard $20 buy-in, for copy on pages without a room. */
 export const PRIZES = { winner: "$84", runnerUp: "$30" } as const;
 
-export const MATCH_LENGTHS = [
-  { seconds: 120, label: "2 min" },
-  { seconds: 600, label: "10 min" },
-  { seconds: 3_600, label: "1 hour" },
-] as const;
+/** Race lengths a host can choose, in seconds. The program accepts one to ten minutes. */
+export const MATCH_LENGTHS = [60, 120, 300, 600] as const;
 
-export const QUICK_MATCH_SECONDS = MATCH_LENGTHS[0].seconds;
+/** The race that "Play now" starts, and the one selected for a new room. */
+export const QUICK_MATCH_SECONDS = 120;
 
 const OPEN_ATTEMPTS = 3;
 

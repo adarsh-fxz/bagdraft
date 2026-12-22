@@ -2,6 +2,7 @@ import { SEATS } from "@bagdraft/sdk";
 import { useMemo } from "react";
 
 import { type ChartPoint, percentAxis, smoothPath } from "@/lib/chart";
+import { duration } from "@/lib/format";
 import { type RaceSample, calm, sampleInterval, trailOf } from "@/lib/race-history";
 import { tickLabel } from "@/scene/track";
 
@@ -21,13 +22,6 @@ interface RaceChartProps {
   hero: number;
   summary: string;
 }
-
-const timeLabel = (seconds: number) =>
-  seconds >= 3_600
-    ? `${seconds / 3_600} hour`
-    : seconds >= 60
-      ? `${seconds / 60} min`
-      : `${seconds} s`;
 
 /** Every bag's return over the race, with the viewer's on top. */
 export function RaceChart({ history, matchSeconds, hero, summary }: RaceChartProps) {
@@ -119,8 +113,8 @@ export function RaceChart({ history, matchSeconds, hero, summary }: RaceChartPro
       </div>
       <p className="mb-3 ml-12 flex justify-between text-xs text-mute portrait:mb-1 portrait:ml-10">
         <span>Start</span>
-        <span>{timeLabel(matchSeconds / 2)}</span>
-        <span>{timeLabel(matchSeconds)}</span>
+        <span>{duration(matchSeconds / 2)}</span>
+        <span>{duration(matchSeconds)}</span>
       </p>
     </div>
   );

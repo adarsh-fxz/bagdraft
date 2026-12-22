@@ -22,6 +22,8 @@ export const client = new BagdraftClient(
 
 export const MINT = new PublicKey(deployment.mint);
 export const TOKEN_DECIMALS = 6;
+/** Rooms before this one were drafted from an older token list and are not shown. */
+export const FIRST_ROOM = BigInt(deployment.firstRoom);
 
 export type Layer = "base" | "er";
 

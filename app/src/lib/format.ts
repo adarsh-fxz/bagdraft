@@ -53,6 +53,18 @@ export function clock(seconds: number): string {
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
 }
 
+/** Length of a race in words, e.g. 120 → "2 min". */
+export const duration = (seconds: number) =>
+  seconds < 60 ? `${seconds} s` : `${seconds / 60} min`;
+
+/** Time since a moment, e.g. 300 → "5 min ago". */
+export function ago(seconds: number): string {
+  if (seconds < 60) return "just now";
+  if (seconds < 3_600) return `${Math.floor(seconds / 60)} min ago`;
+  if (seconds < 86_400) return `${Math.floor(seconds / 3_600)} h ago`;
+  return `${Math.floor(seconds / 86_400)} d ago`;
+}
+
 const ORDINALS = ["1st", "2nd", "3rd", "4th", "5th", "6th"];
 
 /** Place in a six-seat race, e.g. 2 → "2nd". */

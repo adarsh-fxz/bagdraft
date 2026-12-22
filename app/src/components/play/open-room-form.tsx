@@ -4,6 +4,7 @@ import { useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import { useOpenRoom } from "@/hooks/use-open-room";
+import { duration } from "@/lib/format";
 import { MATCH_LENGTHS, QUICK_MATCH_SECONDS } from "@/lib/rooms";
 
 /** Opens a room for friends; its lobby has the invite link. */
@@ -20,7 +21,7 @@ export function OpenRoomForm() {
       <fieldset className="mt-6">
         <legend className="text-sm font-semibold">Length of the race</legend>
         <div className="mt-2 flex rounded-xl bg-board-raised p-1">
-          {MATCH_LENGTHS.map(({ seconds, label }) => (
+          {MATCH_LENGTHS.map((seconds) => (
             <label
               key={seconds}
               className="flex h-11 flex-1 cursor-pointer items-center justify-center rounded-lg text-sm font-semibold text-mute transition-colors hover:text-chalk has-checked:bg-gold has-checked:text-ink has-focus-visible:outline-2 has-focus-visible:outline-gold"
@@ -32,7 +33,7 @@ export function OpenRoomForm() {
                 checked={matchSeconds === seconds}
                 onChange={() => setMatchSeconds(seconds)}
               />
-              {label}
+              {duration(seconds)}
             </label>
           ))}
         </div>

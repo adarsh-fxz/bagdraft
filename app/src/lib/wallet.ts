@@ -12,7 +12,7 @@ import { create } from "zustand";
 
 import { baseConnection, sendBase } from "./chain";
 import { PlayerError } from "./errors";
-import { SOL_FLOOR, requestFunds } from "./funds";
+import { SOL_NEEDS, requestFunds } from "./funds";
 import { useRollup } from "./rollup";
 import {
   accountKey,
@@ -136,9 +136,9 @@ async function storedSession(authority: PublicKey): Promise<Player | null> {
 /** Funds the wallet if needed, then has it approve a session key for an hour. */
 async function openSession({ wallet, account }: Linked): Promise<Player> {
   const authority = accountKey(account);
-  if ((await baseConnection.getBalance(authority)) < SOL_FLOOR) {
+  if ((await baseConnection.getBalance(authority)) < SOL_NEEDS.session.floor) {
     useWallet.setState({ status: "Sending test funds to your wallet…" });
-    await requestFunds(authority);
+    await requestFunds(authority, "session");
   }
 
   useWallet.setState({ status: `Approve the 1-hour session in ${wallet.name}…` });

@@ -8,7 +8,7 @@ import { useAction } from "@/hooks/use-action";
 import { useCopy } from "@/hooks/use-copy";
 import { explorerAccount } from "@/lib/chain";
 import { shortKey, usd } from "@/lib/format";
-import { type Balances, SOL_FLOOR, ensureFunds, requestFunds } from "@/lib/funds";
+import { type Balances, SOL_NEEDS, ensureFunds, requestFunds } from "@/lib/funds";
 import { type Player, SESSION_SECONDS, useWallet } from "@/lib/wallet";
 
 import { ConnectOptions } from "./connect-options";
@@ -173,7 +173,8 @@ interface FundsProps {
 function Funds({ owner, balances, arriving, onTopUp }: FundsProps) {
   const { copied, copy } = useCopy();
   const address = owner.authority;
-  const low = balances !== null && (balances.lamports < SOL_FLOOR || balances.tokens === 0n);
+  const low =
+    balances !== null && (balances.lamports < SOL_NEEDS.play.floor || balances.tokens === 0n);
 
   return (
     <div className="mt-5 border-t border-line pt-4">

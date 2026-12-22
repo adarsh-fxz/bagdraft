@@ -1,161 +1,182 @@
 # BAGDRAFT
 
-**Fantasy draft for real tokens.** Six players buy in, verifiable randomness deals a pack of
-eighteen real tokens, everyone snake-drafts a three-token bag in a live draft room and seals one
-pick as captain, and the bags race on live oracle prices. Captains are revealed and doubled at the
-final bell, and the best bag takes the pot.
+**Fantasy draft for real tokens.** Six players each draft three real tokens from a shared tree, secretly
+wrap one as captain, and race their bags on live prices. The best bag takes the pot.
 
-Built on Solana with MagicBlock's Private Ephemeral Rollup for Solana Blitz v11, _Play the Market_.
+**Play it now:** [bagdraft.vercel.app](https://bagdraft.vercel.app). It is free, runs on Solana devnet
+with test dollars, and needs no wallet.
 
-**Play it:** [bagdraft.vercel.app](https://bagdraft.vercel.app) (Solana devnet, test dollars; no
-wallet extension needed, or bring Phantom or Backpack)
+Built for Solana Blitz v11, _Play the Market_, on Solana and MagicBlock.
+
+![The draft: eighteen tokens hang on the tree and six sleds wait below it](docs/draft.jpg)
+
+|                       The race, on live oracle prices                        |                     The result, paid out on Solana                     |
+| :--------------------------------------------------------------------------: | :--------------------------------------------------------------------: |
+| ![Six sleds race, with a chart and the standings beside them](docs/race.jpg) | ![The winner's sled, the final scores and the prizes](docs/result.jpg) |
 
 ## For judges: a 60-second check
 
 1. Open [bagdraft.vercel.app](https://bagdraft.vercel.app), press **Play now** and choose **Guest
-   wallet**. There is nothing to install or sign: the page holds a devnet key in your browser, a
-   faucet sends it test SOL and $200 in test dollars, and one transaction opens your room, seats
-   five house bots and hands the room to the private rollup. VRF hangs eighteen tokens on the tree,
-   and the draft starts.
-2. When the title says **Your pick**, tap an ornament and press **Draft**. Every pick is a free
-   rollup transaction. If you wait, the crank picks for you after ten seconds.
-3. After the third round, **Wrap your captain**: its move counts twice, and nobody else can see
-   the choice. If you do not choose, your first pick is wrapped for you.
-4. Watch the race: the sleds move with every bag's score, read each second from the MagicBlock
-   Pricing Oracle. At the finish the program reveals every captain, scores the bags, commits the
-   room back to Solana, and pays the winner and runner-up.
+   wallet**. There is nothing to install. A faucet sends you test money, and one transaction opens a
+   room, seats five bots and hands the room to MagicBlock.
+2. When the title says **Your pick**, tap an ornament and press **Draft**. You have ten seconds;
+   after that the crank picks for you.
+3. **Wrap your captain.** Its move counts twice, and nobody can see your choice, not even us.
+4. Watch the **one-minute race**. At the finish every captain is revealed, the bags are scored
+   on-chain, and Solana pays the winner.
+5. On the result, press **Check this room** to see its account in the explorer.
 
-To use your own wallet, choose Phantom, Backpack or any other Solana wallet instead. It approves one
-1-hour session, and the session key signs every pick from then on. **Play with friends** opens a
-room with an invite link and lists the latest rooms.
+To play with friends, open a room under **Play with friends**, choose a race of 1, 2, 5 or 10 minutes
+and send the link. Phantom, Backpack and other Solana wallets work too.
 
-Every result can be checked on-chain: the results screen links the room account (**Check this room**), and the table
-below lists each step of a real room.
+## Architecture
 
-## How a room works
+Solana holds the seats and the money. MagicBlock runs the game. A room moves from one to the other
+and back, and there is no game server in between.
 
 ```mermaid
 flowchart LR
-  subgraph Solana["Solana devnet"]
-    LOBBY["create_room, join_room, fill_with_bots"]
-    VAULT[("Room vault: buy-ins, never delegated")]
-    START["start_room: delegate room and seals"]
-    SETTLE["settle: pay winner and runner-up"]
-    REFUND["refund: cancelled rooms"]
+  subgraph B["Player's browser"]
+    UI["The game<br/>guest wallet, Phantom or Backpack"]
+    KEY["Session key<br/>signs without popups"]
   end
-  subgraph PER["MagicBlock Private Ephemeral Rollup (TEE)"]
-    DEAL["deal: VRF request"]
-    CB["callback_deal: pack and pick order"]
-    DRAFT["start_draft: seal permission, Hydra crank"]
-    PICK["pick and seal_captain"]
-    SEALS[("Seals: private, no members")]
-    TICK["tick: crank every ~0.5 s"]
-    ORACLE[("Pricing Oracle feeds")]
-    FIN["finalize: unseal, commit and undelegate"]
+
+  subgraph S["Solana: seats and money"]
+    ROOM["Room<br/>six seats, race length"]
+    VAULT[("Room vault<br/>buy-ins, never delegated")]
+    PAY["settle<br/>70% winner, 25% runner-up, 5% house"]
   end
-  LOBBY --> VAULT
-  LOBBY --> START --> DEAL --> CB --> DRAFT
-  DRAFT --> TICK
-  PICK --> SEALS
-  SEALS --> TICK
-  ORACLE --> TICK
-  TICK --> FIN --> SETTLE
-  VAULT --> SETTLE
-  VAULT --> REFUND
+
+  subgraph M["MagicBlock Private Ephemeral Rollup, in a TEE: the game"]
+    VRF["VRF<br/>deals 18 tokens and the order"]
+    DRAFT["Snake draft<br/>three picks each"]
+    SEALS[("Sealed captains<br/>unreadable to everyone")]
+    CRANK["Hydra crank<br/>ticks every half second"]
+    ORACLE["Pricing Oracle<br/>36 live token feeds"]
+    SCORE["Race and scoring"]
+  end
+
+  UI -->|"create_room, join_room"| ROOM
+  UI -->|"buy-in"| VAULT
+  ROOM ==>|"start_room: delegate"| VRF
+  VRF --> DRAFT
+  KEY -->|"pick"| DRAFT
+  KEY -->|"seal_captain"| SEALS
+  CRANK -->|"runs the clock, picks for bots"| DRAFT
+  CRANK -->|"starts and ends the race"| SCORE
+  ORACLE -->|"prices"| SCORE
+  SEALS -->|"opened at the finish"| SCORE
+  SCORE ==>|"finalize: commit and undelegate"| PAY
+  VAULT --> PAY
 ```
 
-1. **Lobby (Solana).** A room has six seats and a fixed buy-in. Buy-ins go into a token vault owned
-   by the room PDA. Bots fill empty seats on request; the house vault pays their buy-ins and
-   receives their winnings. Each room also gets a seals account for its captains.
-2. **Deal (private rollup).** Once full, the room and its seals are delegated to MagicBlock's
-   Private Ephemeral Rollup, which runs in a TEE. `deal` requests MagicBlock VRF; the callback
-   draws six tokens from each tier (blue chip, alt, meme) out of a 36-token catalog and shuffles
-   the first-round pick order.
-3. **Draft.** `start_draft` gives the seals a private permission with no members and creates a
-   Hydra crank sponsored by the room. Players pick in snake order: the order reverses every round.
-   The crank's `tick` picks for bots after two seconds and for players who run out their ten
-   seconds, preferring a tier the bag lacks.
-4. **Captains.** During the draft and a ten-second window after the last pick, each player seals
-   one of their own picks as captain with `seal_captain`. The TEE refuses every RPC read of the
-   seals account and redacts the data and logs of the seal transaction for everyone else. Bots
-   captain their round-one pick.
-5. **Race.** When the lock window ends, the next tick reads every drafted token's oracle feed and
-   records entry prices. When the match length passes, it records exit prices, reads the seals,
-   counts each captain's return twice, ranks the seats, and copies the captains into the public
-   room.
-6. **Settle (Solana).** `finalize` cancels the crank, closes the seals' permission, and commits and
-   undelegates the room and seals. `settle` pays 70% of the pot to the winner and 25% to the
-   runner-up; the house keeps 5%.
-7. **Refunds.** The host can cancel a room before it fills, and anyone can once it has sat
-   unfilled for ten minutes. If the VRF deal never lands, anyone can call `abort_room` after two
-   minutes. `refund` then returns every buy-in.
+### One room from start to finish
 
-The room driver in the app sends each permissionless step (`start_room`, `deal`, `start_draft`,
-`finalize`, `settle`, `abort_room`, `refund`) from whichever player's browser gets there first.
-There is no game server. A room that everyone left early is not stuck either: the next player who
-opens a room or finishes a race moves it on to its payout in the background.
+```mermaid
+sequenceDiagram
+  autonumber
+  actor P as Player
+  participant S as Solana
+  participant R as MagicBlock rollup
+  participant X as VRF, crank and oracle
 
-## How MagicBlock is used
+  P->>S: Open a room, seat the bots, start (one transaction)
+  S->>R: The room and its sealed captains are delegated
+  P->>R: deal
+  X->>R: VRF callback deals the pack and the pick order
+  P->>R: start_draft creates the crank and hides the captains
+  loop 18 picks in snake order
+    P->>R: pick, signed by the guest or session key
+    X->>R: The crank picks for bots and late players
+  end
+  P->>R: seal_captain
+  X->>R: The crank records every token's price: the race starts
+  X->>R: It records them again: captains open, bags are scored
+  P->>R: finalize
+  R->>S: The room comes back with its result
+  P->>S: settle pays the winner, the runner-up and the house
+```
 
-| Feature                        | Where                                                                                                    | Why the game needs it                                                                                                        |
-| ------------------------------ | -------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
-| Private Ephemeral Rollup (TEE) | Room and seals delegated to `devnet-tee`; the permission in [`seals.rs`](programs/bagdraft/src/seals.rs) | Captains stay unreadable until the final bell, so nobody can copy or counter a captain choice, and the bell reveals them all |
-| Ephemeral Rollup               | The deal, draft and race all run on the rollup                                                           | Picks land in milliseconds and cost nothing, so a ten-second pick clock works and nobody signs a popup per pick              |
-| VRF                            | `deal` and `callback_deal` in [`draft.rs`](programs/bagdraft/src/instructions/draft.rs)                  | The pack and the pick order come from randomness no player or host can choose; only the first callback for a deal applies    |
-| Hydra cranks                   | `start_draft` creates it, `tick` verifies it with `require_hydra_crank`, `finalize` cancels it           | The pick clock, bot picks, the lock window and both bells run on-chain without a server                                      |
-| Pricing Oracle                 | `read_price` in [`oracle.rs`](programs/bagdraft/src/oracle.rs)                                           | Entry and exit prices come from Pyth Lazer feeds republished on the rollup, checked for key, owner, posting and freshness    |
-| Commit and undelegate          | `finalize` and `abort_room`                                                                              | Final picks, prices, captains and ranks return to Solana before any money moves                                              |
-| Session keys                   | `pick` and `seal_captain` accept a `SessionTokenV2` as well as the player's own signature                | A wallet approves one 1-hour session; its key signs picks, captain seals and room steps, so the draft never waits on a popup |
+Every step that is not a player's own move can be sent by anyone. The app sends it from whichever
+browser in the room gets there first, and the next player who opens a room finishes any that were
+left behind.
 
-The program is Anchor 1.2.2 with `ephemeral-rollups-sdk` 0.20.1 against MagicBlock validator 2.x.
+## What Solana does
+
+| Job                | Where                                                                                 | Why it belongs on Solana                                                                              |
+| ------------------ | ------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
+| Seats and buy-ins  | [`lobby.rs`](programs/bagdraft/src/instructions/lobby.rs)                             | Joining moves money, so it settles on the base layer with the buy-in in the same transaction          |
+| The room vault     | A token account owned by the room's PDA                                               | It is **never delegated**. Nothing that happens on the rollup can touch it, only a payout or a refund |
+| Payouts            | `settle` in [`settle.rs`](programs/bagdraft/src/instructions/settle.rs)               | 70% to the winner, 25% to the runner-up, the rest to the house. The three always add up to the vault  |
+| Refunds            | [`refund.rs`](programs/bagdraft/src/instructions/refund.rs)                           | A room that never fills, or whose deal never arrives, gives every buy-in back                         |
+| One popup per hour | `SessionTokenV2` from [session-keys](https://github.com/magicblock-labs/session-keys) | A wallet approves one key for an hour, and that key signs the picks                                   |
+
+## What MagicBlock does
+
+| Feature                            | Where                                                                                                   | Why the game needs it                                                                                                |
+| ---------------------------------- | ------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
+| **Private Ephemeral Rollup (TEE)** | [`start.rs`](programs/bagdraft/src/instructions/start.rs), [`seals.rs`](programs/bagdraft/src/seals.rs) | Captains stay unreadable until the finish, so nobody can copy or counter one                                         |
+| **Ephemeral Rollup**               | [`draft.rs`](programs/bagdraft/src/instructions/draft.rs)                                               | Picks are free and fast enough for a ten-second clock. One room is about 100 rollup transactions and three on Solana |
+| **VRF**                            | `deal`, `callback_deal`                                                                                 | Nobody chooses the pack or the pick order, and only the first answer to a deal counts                                |
+| **Hydra crank**                    | `start_draft`, `tick`, `finalize`                                                                       | The clock, the bots and both ends of the race run on-chain, without a server                                         |
+| **Pricing Oracle**                 | [`oracle.rs`](programs/bagdraft/src/oracle.rs)                                                          | Start and finish prices come from Pyth Lazer feeds, checked for address, owner and age                               |
+| **Commit and undelegate**          | `finalize`, `abort_room`                                                                                | The result is back on Solana before any money moves                                                                  |
+
+## Why the result is fair
+
+- **The deal is random.** MagicBlock VRF decides it, and the room account keeps the randomness.
+- **The rollup is fixed in the program.** Anyone may start a full room, but nobody can send it to a
+  validator of their own.
+- **Captains are secret.** They sit in an account whose permission has no members. The TEE refuses
+  every read of it and hides the seal transaction's data. Only the program opens it, at the finish.
+- **Prices are fresh.** The program refuses a price older than three seconds and waits for the next one.
+- **Feeds are steady.** We measured every feed for flicker. PNUT jumped up to 1.6% and back within
+  seconds, enough to decide a race, so NEIRO took its place: it stays within 0.01%. Run
+  `pnpm --filter @bagdraft/scripts check:noise` to repeat it.
+- **The math is exact.** Scores use whole numbers in parts per million, and payouts always add up to
+  the vault, to the last unit.
 
 ## What's verified
 
-Room 4, played in the browser on devnet: one human, five bots, a sealed captain, a two-minute
-race. Solana transactions link to the explorer. Rollup transactions run on the TEE, whose RPC needs
-an auth token, so they are listed by signature.
+**Room 55** was played in a browser on devnet: one guest, five bots, three picks, a sealed captain and
+a one-minute race. Solana transactions link to the explorer. Rollup transactions live on the TEE, whose
+RPC needs a sign-in, so they are listed by signature.
 
-| Step                               | Layer  | Transaction                                                                                                                                         |
-| ---------------------------------- | ------ | --------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Create room, seals and buy-in      | Solana | [2kNQnprQ…](https://explorer.solana.com/tx/2kNQnprQd8FWyTCsUXJjuFJegcqrG8dwUeVpKTccCxVacPGvgMFCY2AaAWbd9xveJpFU2U2iy2Ck6kRGcPcxLN4W?cluster=devnet) |
-| Seat five bots                     | Solana | [4fZeqXQQ…](https://explorer.solana.com/tx/4fZeqXQQ8PGGPCDrPQyfaUqTYy2ZDJf8yHvoymWjY73mq7uUWgSwn3t4QDNABuauLdeatxH38dTkxdhiDFEm4cdP?cluster=devnet) |
-| Delegate room and seals to the TEE | Solana | [3wNH3miC…](https://explorer.solana.com/tx/3wNH3miC3rrod2LwTRJvq5FEwfmE3GamesJu4NPjotmnkEaSjdTUfDYPKzgW9xjqHgPB1R9C5b8gZEE3xV6bkK5Y?cluster=devnet) |
-| Request VRF                        | TEE    | `4zNqgXmW2WRaSSTLL3UvQdDaw2xRmBDePryLwfMT2nUPWo3u3GKXLdNr7zZaSySmtFvNHLyFuA4kN5Te3RfZtX1Q`                                                          |
-| VRF callback deals the pack        | TEE    | `3kJVM88GAUK9Tjgxx4LsmSxvGQRpCDbxAutzngVWcwr4DP4qPU7HMgN4CqihuPkcgdRcu3g4Je6KUKt66pBns7A1`                                                          |
-| Seal permission and Hydra crank    | TEE    | `2BwQsu7i4uhsfkAVVt5JmSH8nbVdPWuNvCgQSbxxqz324oFptqmxvFft9sQuuXetJ46hbViFByJbDFeQ1idBag12`                                                          |
-| Crank tick (bot pick)              | TEE    | `2E9VWcEqoEd5suJQEQpwy7qVbWjNr6zKqq4HunTevU6wTCMBc35nieCTAWqwCekA7nSsTp7wBir9hngn29H1DQsN`                                                          |
-| Player pick                        | TEE    | `2JS8WoQrRFPTLEy9A4dkkEFT9TkY8fc77TB5WiHiiMBTHKs4my75eyWD3jA1mcJzQsRijPw2pi519wuwfYVARiMr`                                                          |
-| Seal a captain                     | TEE    | `2onrDe23jPoc7AUSPvH7KFZBMvvuhAMKrWk8D7mZNTK7qGbMf8qXqVDUEoLDjUtQiJLbbqqHN6dkB72N5UmrrM6Q`                                                          |
-| Unseal, commit and undelegate      | TEE    | `2cvAcKNN7Gsei8J5hAiWW1FEk5L912wNLtQhFBgfJM9rxWEDw9XdC84NZXGTyn5ir5c4ridjQ4y79nf868K5GvRC`                                                          |
-| Room and seals return to Solana    | Solana | [jEyWAhjo…](https://explorer.solana.com/tx/jEyWAhjohoCdnNTrNP3uZTyosGe81JwK6Gjzvmav4xk7R8tdHNC9dyeshFUAF4pKfs6DaoHDPCD3LJu6APxQ2Uz?cluster=devnet)  |
-| Pay winner, runner-up and house    | Solana | [2phLAf6P…](https://explorer.solana.com/tx/2phLAf6PTBvUDST8piGsD11dPsM8w9e5dTUSUGZzi9RfBybnQhAkpKAL5ubCVU1nuAD8nFaxthwVs4fmDEe19pX7?cluster=devnet) |
+| Step                                       | Runs on | Transaction                                                                                                                                         |
+| ------------------------------------------ | ------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Open the room, seat five bots, delegate it | Solana  | [1u9qhMgt…](https://explorer.solana.com/tx/1u9qhMgtoKwd5y6vX1nVjL9ZhyPVpnm2SwN6gNxP8AUGPodjiC1TVaTLvDi8KLfzNPEGS2i2Exq67nP56hqKjcX?cluster=devnet)  |
+| Request VRF                                | TEE     | `2bak7BbvNQfsXfCyV4bkLKnAmZyV4AfhkjuuRTZSfmjRJ84PFGqPsCKZw16XB3ZwFuPm2Q2M8EDj9uDzyLbDj42N`                                                          |
+| VRF callback deals the pack                | TEE     | `5VRpQzRXgerkXuTibtbRQYFMErdXR6vBN74uvZDyPpM7S95ew5v6cKm3Ttwd7691LaTmKZNgFQ5tBoGPBW5SV3h2`                                                          |
+| Hide the captains, create the crank        | TEE     | `3Y9jmzrV9jFiSXJ6LyWjkkSrwzGvWBRRETTXDCp36E1HkApk5J9QkHfgZzMWBtKqRAHofBTggBWkTq94jfbmw9cC`                                                          |
+| Crank tick (one of 84)                     | TEE     | `5CxGgGVYbwvJg2MUWdez6mk1ZQMC2HzW3eCDPvBsQtNcxFCHy6gwZy5b4Sp8Ti6ZWkX9ebmMXnwjPvfyFt2ymcQn`                                                          |
+| Player's pick (one of three)               | TEE     | `3ZcPyL7wyvYGyj6xkBNC3x8uMv1zXwwivKwUofr3Qaf6YbDhajJ2SSdbQs2CHxf8Kh1cL2pdcK13xJ975eh6JQxV`                                                          |
+| Seal the captain                           | TEE     | `49QxLDwFhYckZbaDNzAwYVfKSYhGbJg2FiLzs2N3FfGkVxEBCWqxTfKwRBfxRxUzM2NsmMRzFKYsxTyNpJqrnrB9`                                                          |
+| Open the seals, commit and undelegate      | TEE     | `5d5uMnrqwQuJbj6ykV9BjjWS3JBMvaEEhM5zzvENJnaowB6PMBF2TNc3k6e2JYd2PueFGYbYGSEncmZKarfPGgdj`                                                          |
+| The room returns to Solana                 | Solana  | [5Usq9EZP…](https://explorer.solana.com/tx/5Usq9EZPXziVrcaDPcZ7c7DLogLd6c7aTeJXPb5kAZ6w628srbkwivrYnTVLpLJuV5ye73DnFUG5mYS5QzNbg2DQ?cluster=devnet) |
+| Pay the winner and the house               | Solana  | [2HiFJhsx…](https://explorer.solana.com/tx/2HiFJhsx1Jps1SWRMx8PVKNaozG9VP5RZ5WF8oNw9u2xu6M7XM4jpwz88fj4BGT8FEkLVEDi47tPPm67rHhJPMdD?cluster=devnet) |
 
-Since then a room opened with **Play now** does the first three steps in one transaction, for
-example [room 30](https://explorer.solana.com/tx/4xSfEEPAFb7KPgCoH3gQDMcCMfQ4KcTwB1cAk5bdCEsmbhee8sMy23kWtu2UW4gBet7rAgouxANotNAYWdunCY63?cluster=devnet),
-which was [paid out](https://explorer.solana.com/tx/5yV2AzS3nEeh47f7gVbfrr99b3YG2cQC4fiE5B93DEfA9fS3UuaFakxHFBFKj1f87PsVSj7EJZGrVniTtR9qv8Uf?cluster=devnet)
-seconds after its race ended.
+`pnpm --filter @bagdraft/scripts proof 55` lists them all, and works for any room.
 
-Room 11 was played the same way from a linked wallet. The wallet signed three transactions: the
-[1-hour session](https://explorer.solana.com/tx/66Dpbr7ejMretnsmpzAN1p3dCBJs85VRQA5YDXgnwg4ufrwid3cjfCwKfhNSs6jqrQWuAipAMU3Fb73pwx9QpXdg?cluster=devnet),
-[opening the room](https://explorer.solana.com/tx/2BVdSVdyra3HsALuGFcRX2zyWbjkZNmwY1pfT5yCufDugWj7PmhorZtpG58Sz8pCSfeKkWEWwGX33ggVJKqju6CU?cluster=devnet)
-and [seating the bots](https://explorer.solana.com/tx/2cUox4V2BYALWfz4nMnaoJ593dmKCQybXfJwUsoKKUJMn2qDVH9vtky51cSS671msJAh6hB9gcGsheGv98X43hG6?cluster=devnet).
-The session key signed everything after that, the pick and the sealed captain included.
+**Secrecy**, checked live in room 53 by a fresh outsider key with its own TEE sign-in, while that room
+was drafting:
 
-Privacy, checked live by the smoke run (which drafts through a session key) with a fresh outsider
-key and its own TEE token, while the room was drafting:
+- reading the captains returns nothing;
+- the seal transaction comes back with its data and logs removed;
+- at the finish the program revealed exactly the captain that was sealed.
 
-- reading the seals account returns nothing;
-- fetching the seal transaction returns it with its instruction data and logs redacted;
-- at the final bell the program reveals the sealed captain exactly as chosen.
+**A linked wallet** instead of a guest was checked in room 11, on an earlier version of the program: the
+wallet signed the
+[one-hour session](https://explorer.solana.com/tx/66Dpbr7ejMretnsmpzAN1p3dCBJs85VRQA5YDXgnwg4ufrwid3cjfCwKfhNSs6jqrQWuAipAMU3Fb73pwx9QpXdg?cluster=devnet)
+and the money transactions, and the session key signed every pick and the captain.
 
-`pnpm --filter @bagdraft/scripts smoke` replays the whole lifecycle, including these checks, and
-prints every signature.
+**Tests**
 
-The same lifecycle also runs in-process on MagicSVM (`pnpm test:magicsvm`, about two seconds): two
-humans and four bots buy in, the room and its seals are delegated, VRF deals, the test plays Hydra
-cranker, player A drafts and seals through a session key while player B times out and is
-auto-picked, and the oracle prices are set so that A wins only because the captain counts twice.
-The room commits back to Solana and settles 70/25/5 to the last unit with an empty vault.
+| What                                | How                                     | Covers                                                                                                                                                                               |
+| ----------------------------------- | --------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Game rules                          | `cargo test -p bagdraft`                | The deal, snake order, auto-picks, captains, scores, ties and payouts                                                                                                                |
+| A full room on both layers, offline | `pnpm test:magicsvm`                    | Two humans and four bots: delegation, VRF, the crank, a session key, a timed-out player and a sealed captain that decides the winner. It ends with an empty vault, exact to the unit |
+| A full room on devnet               | `pnpm --filter @bagdraft/scripts smoke` | The whole lifecycle with the secrecy checks above                                                                                                                                    |
+| Client and interface                | `pnpm test`                             | The SDK mirrors the program's rules; physics, race track, wallets and charts                                                                                                         |
 
 ## Devnet
 
@@ -169,13 +190,15 @@ The room commits back to Solana and settles 70/25/5 to the last unit with an emp
 
 ## Repository
 
-| Path                | Contents                                                                                                                                                                                          |
-| ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `programs/bagdraft` | Anchor program: instructions, state, the pure draft and captain rules in `logic.rs` with unit tests, oracle reads, seals privacy and the token catalog                                            |
-| `packages/sdk`      | Typed TypeScript client: PDAs, instruction builders tagged by layer, TEE sign-in, room views that mirror the program's rules, the token catalog                                                   |
-| `app`               | Next.js app: the title screen, rooms, the live game (tree, captains, sled race, results), stats, share images and the faucet route. `src/scene` paints the canvas scene, its physics and the race |
-| `scripts`           | Catalog generation, feed and TEE checks, devnet setup and the end-to-end smoke run                                                                                                                |
-| `tests/magicsvm`    | In-process MagicSVM test of a full six-seat room, Solana and the rollup in one process, paying out to the last unit                                                                               |
+| Path                | Contents                                                                                                                     |
+| ------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| `programs/bagdraft` | The Anchor program. `logic.rs` holds the pure rules, `instructions/` one file per part of a room's life                      |
+| `packages/sdk`      | The typed client: addresses, instructions for each layer, the TEE sign-in, views of a room and the token list                |
+| `app`               | The Next.js game. `src/scene` paints the canvas with its physics, `src/components` holds the screens, `src/audio` the carols |
+| `scripts`           | Devnet setup, feed and TEE checks, the full test game and the transaction list                                               |
+| `tests/magicsvm`    | The offline test of a full room, with Solana and the rollup in one process                                                   |
+
+Anchor 1.2.2, `ephemeral-rollups-sdk` 0.20.1, `hydra-api` 0.2, `session-keys` 3.1.1, Next.js 16 and React 19.
 
 ## Run it
 
@@ -184,28 +207,25 @@ You need Node 24, pnpm 12, Rust and Anchor 1.2.2.
 ```bash
 pnpm install
 cp .env.example app/.env.local   # set FAUCET_SECRET_KEY to enable the faucet
-pnpm dev                         # http://localhost:3000, talks to the devnet deployment
+pnpm dev                         # http://localhost:3000, plays on the devnet program
 ```
 
-Program and tests:
+To build and deploy the program:
 
 ```bash
-cargo test -p bagdraft           # draft, captain, scoring and payout rules
-pnpm --filter @bagdraft/sdk test # client rules match the program
-pnpm test:magicsvm               # a full room on MagicSVM: delegation, VRF, crank, seals, payout
-pnpm build:program               # anchor build, then sync the IDL into the SDK
+pnpm build:program                             # anchor build, then copy the IDL into the SDK
+pnpm --filter @bagdraft/scripts check:tee      # attestation, sign-in, Hydra, VRF and all 36 feeds
+pnpm --filter @bagdraft/scripts setup:devnet   # test dollar, config and house vault; safe to repeat
+pnpm --filter @bagdraft/scripts smoke          # play one full room
 ```
 
-Deploying the program needs a CLI that knows devnet's current features: Anchor 1.2.2 builds
-SBPF v3, which the Agave 4.5 CLI deploys.
-
-```bash
-pnpm --filter @bagdraft/scripts check:tee      # attestation, auth, Hydra, VRF and every feed on the TEE
-pnpm --filter @bagdraft/scripts setup:devnet   # mint, config and house vault (idempotent)
-pnpm --filter @bagdraft/scripts smoke          # play one full room end to end
-```
+Anchor 1.2.2 builds SBPF v3, which needs the Agave 4.5 CLI to deploy to devnet.
 
 ## Status
 
-Devnet only, test funds only, not audited. Before mainnet: an audit, the upgrade authority on a
-multisig, and geofencing where real-money contests are restricted.
+Devnet only, with test money, and not audited. Two things to know:
+
+- The race can only end on fresh prices. If a token's feed stopped at the finish and stayed down for
+  more than ten minutes, the crank would run out and that room would need our help to finish.
+- Before mainnet it needs an audit, a multisig for upgrades, and geofencing where contests for real
+  money are restricted.

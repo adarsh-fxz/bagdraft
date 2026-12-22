@@ -14,6 +14,18 @@ export interface Hanger extends Point {
 
 export type Orientation = "landscape" | "portrait";
 
+/** Same as the `portrait` variant in globals.css: windows up to nearly square stand upright. */
+export const PORTRAIT_QUERY = "(max-aspect-ratio: 23 / 20)";
+
+export const orientationNow = (): Orientation =>
+  matchMedia(PORTRAIT_QUERY).matches ? "portrait" : "landscape";
+
+export function watchOrientation(onChange: () => void): () => void {
+  const list = matchMedia(PORTRAIT_QUERY);
+  list.addEventListener("change", onChange);
+  return () => list.removeEventListener("change", onChange);
+}
+
 export const STAGE = {
   landscape: { width: 144, height: 90 },
   portrait: { width: 39, height: 84.4 },

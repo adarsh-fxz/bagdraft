@@ -307,8 +307,9 @@ export function paintRace(frame: Frame): void {
   const lamps = paintLamps(frame);
   if (view.portrait) {
     // Fade the snow into the panel below the track.
-    const top = trackY(0, view.orientation) + 45;
-    const fade = ctx.createLinearGradient(0, top, 0, top + 11);
+    const end = trackY(TILE.height, view.orientation);
+    const top = end - 9;
+    const fade = ctx.createLinearGradient(0, top, 0, end - 0.3);
     fade.addColorStop(0, "rgb(10 24 46 / 0)");
     fade.addColorStop(1, "rgb(10 24 46 / 1)");
     ctx.fillStyle = fade;

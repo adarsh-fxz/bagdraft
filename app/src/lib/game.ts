@@ -23,6 +23,8 @@ import { shortKey } from "./format";
 export interface GameSeat {
   index: number;
   name: string;
+  /** The name where space is tight: a wallet is only its first characters. */
+  tightName: string;
   bot: boolean;
   mine: boolean;
   /** Pack slots this seat has drafted, in pick order. */
@@ -76,6 +78,7 @@ export function viewRoom({ id, account }: RoomSnapshot, viewer: PublicKey | null
     seats: Array.from({ length: account.seatCount }, (_, index) => ({
       index,
       name: seatName(account, index, me),
+      tightName: seatName(account, index, me).replace(/….*/, "…"),
       bot: isBot(account, index),
       mine: index === me,
       slots: seatSlots(account, index),

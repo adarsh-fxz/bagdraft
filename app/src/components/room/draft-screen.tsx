@@ -16,7 +16,7 @@ import { at } from "@/components/game/stage-position";
 import { Face } from "@/components/ui/sprites";
 import { useAction } from "@/hooks/use-action";
 import type { DayPrices } from "@/hooks/use-days";
-import { useMediaQuery } from "@/hooks/use-media-query";
+import { useOrientation } from "@/hooks/use-orientation";
 import { useObservedPrices } from "@/hooks/use-observed-prices";
 import { client } from "@/lib/chain";
 import { PlayerError } from "@/lib/errors";
@@ -171,8 +171,7 @@ interface OrnamentsProps {
  * finger previews on the first tap and drafts on the second.
  */
 function Ornaments({ game, pack, focus, onFocus, onPick }: OrnamentsProps) {
-  const portrait = useMediaQuery("(orientation: portrait)");
-  const hangers = HANGERS[portrait ? "portrait" : "landscape"];
+  const hangers = HANGERS[useOrientation()];
   const touched = useRef(false);
   const taken = new Set(game.picks.map((pick) => pick.slot));
 

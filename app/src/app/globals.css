@@ -26,6 +26,9 @@
     0 8px 24px rgb(215 38 61 / 0.38);
 }
 
+/* Windows up to nearly square stand upright. Same as PORTRAIT_QUERY in scene/layout.ts. */
+@custom-variant portrait (@media (max-aspect-ratio: 23 / 20));
+
 /*
  * One stage unit. The game screens are drawn on a stage 144 x 90 units (39 x 84.4 on a
  * phone) that scales with the window, and both the canvas and the CSS measure in it.
@@ -71,7 +74,7 @@
    * stops shrinking before it gets hard to read.
    */
   .scene {
-    --u: max(6.6px, min(100vw / 144, 100svh / 90));
+    --u: min(100vw / 144, max(6.6px, 100svh / 90));
     --spacing: calc(var(--u) * 0.4);
     --text-xs: max(11px, calc(var(--u) * 1.25));
     --text-sm: max(11.5px, calc(var(--u) * 1.4));
@@ -95,6 +98,27 @@
     font-size: var(--text-base);
   }
 
+  /* A phone on its side is too short for any of the screens. */
+  .scene-turn {
+    display: none;
+  }
+
+  @media (orientation: landscape) and (max-height: 480px) and (pointer: coarse) {
+    .scene {
+      height: 100svh;
+    }
+    .scene-turn {
+      position: absolute;
+      inset: 0;
+      z-index: 50;
+      display: grid;
+      place-content: center;
+      background: var(--color-navy);
+      font-size: 1.25rem;
+      font-weight: 700;
+    }
+  }
+
   /* The stage box, centred on the bottom edge like the background art behind it. */
   .scene-stage {
     position: absolute;
@@ -110,38 +134,40 @@
     pointer-events: auto;
   }
 
+  /* The background art. The title art is darkened on the side that carries the words. */
   .scene-plate {
+    --shade: linear-gradient(transparent, transparent);
     position: absolute;
     left: 50%;
     bottom: 0;
     width: max(calc(var(--u) * 200), 100vw);
     aspect-ratio: 200 / 112;
     transform: translateX(-50%);
-    background: center bottom / cover no-repeat;
+    background:
+      var(--shade),
+      var(--art) center bottom / cover no-repeat;
   }
 
-  /* The title art is darkened on the side that carries the words. */
   .scene-plate[data-plate="title"] {
-    background-image:
-      linear-gradient(
-        90deg,
-        rgb(7 20 42 / 0.86) 14%,
-        rgb(7 20 42 / 0.7) 33%,
-        rgb(7 20 42 / 0.24) 48.5%,
-        rgb(7 20 42 / 0) 58.5%
-      ),
-      url("/scene/title.webp");
+    --art: url("/scene/title.webp");
+    --shade: linear-gradient(
+      90deg,
+      rgb(7 20 42 / 0.86) 14%,
+      rgb(7 20 42 / 0.7) 33%,
+      rgb(7 20 42 / 0.24) 48.5%,
+      rgb(7 20 42 / 0) 58.5%
+    );
   }
   .scene-plate[data-plate="tree"] {
-    background-image: url("/scene/tree.webp");
+    --art: url("/scene/tree.webp");
   }
   .scene-plate[data-plate="dawn"] {
-    background-image: url("/scene/dawn.webp");
+    --art: url("/scene/dawn.webp");
   }
 
-  @media (orientation: portrait) {
+  @variant portrait {
     .scene {
-      --u: min(100vw / 39, max(8.4px, 100svh / 84.4));
+      --u: min(100vw / 39, max(7.8px, 100svh / 84.4));
       height: max(100svh, calc(var(--u) * 84.4));
     }
 
@@ -153,26 +179,55 @@
 
     .scene-plate {
       width: max(calc(var(--u) * 62), 100vw);
-      aspect-ratio: 62 / 97.4;
+      height: calc(var(--u) * 97.4);
+      aspect-ratio: auto;
     }
     .scene-plate[data-plate="title"] {
-      background-image:
-        linear-gradient(
-          180deg,
-          rgb(7 20 42 / 0.8) 13%,
-          rgb(7 20 42 / 0.62) 46%,
-          rgb(7 20 42 / 0) 64%
-        ),
-        url("/scene/title-portrait.webp");
+      --art: url("/scene/title-portrait.webp");
+      --shade: linear-gradient(
+        180deg,
+        rgb(7 20 42 / 0.8) 13%,
+        rgb(7 20 42 / 0.62) 46%,
+        rgb(7 20 42 / 0) 64%
+      );
     }
     .scene-plate[data-plate="tree"] {
-      background-image: url("/scene/tree-portrait.webp");
+      --art: url("/scene/tree-portrait.webp");
     }
     .scene-plate[data-plate="dawn"] {
       bottom: calc(var(--u) * 15);
+      mask-image: linear-gradient(0deg, transparent, #000 12%);
     }
     .scene:has(.scene-plate[data-plate="dawn"]) {
       background: #b9bac1;
+    }
+  }
+
+  /*
+   * The upright art is 62 units wide. In a wider window it keeps its size, so that it still
+   * lines up with the canvas, and fades into a blurred copy of itself on both sides.
+   */
+  @media (min-aspect-ratio: 62 / 84.4) and (max-aspect-ratio: 23 / 20) {
+    .scene-plate:not([data-plate="dawn"]) {
+      background: none;
+
+      &::before,
+      &::after {
+        content: "";
+        position: absolute;
+        inset: 0;
+        background:
+          var(--shade),
+          var(--art) center / 100% 100% no-repeat;
+      }
+      &::before {
+        inset: 0 calc(var(--u) * -4) calc(var(--u) * -4);
+        filter: blur(calc(var(--u) * 1.4));
+      }
+      &::after {
+        inset-inline: calc(50% - var(--u) * 31);
+        mask-image: linear-gradient(90deg, transparent, #000 16%, #000 84%, transparent);
+      }
     }
   }
 }

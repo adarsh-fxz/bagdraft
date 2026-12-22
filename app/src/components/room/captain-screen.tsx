@@ -4,7 +4,7 @@ import { CAPTAIN_LOCK_SECONDS, catalogToken } from "@bagdraft/sdk";
 
 import { Countdown, CountdownBar, Headline } from "@/components/game/headline";
 import { Button } from "@/components/ui/button";
-import { useMediaQuery } from "@/hooks/use-media-query";
+import { useOrientation } from "@/hooks/use-orientation";
 import type { Game } from "@/lib/game";
 import { GIFTS } from "@/scene/layout";
 
@@ -19,8 +19,7 @@ interface CaptainScreenProps {
 
 /** Three gift boxes: the wrapped token counts double when the race ends. */
 export function CaptainScreen({ game, seat, pack, captain }: CaptainScreenProps) {
-  const portrait = useMediaQuery("(orientation: portrait)");
-  const { xs } = GIFTS[portrait ? "portrait" : "landscape"];
+  const { xs } = GIFTS[useOrientation()];
   const endsAt = game.turnStartedAt + CAPTAIN_LOCK_SECONDS;
 
   return (
@@ -48,11 +47,16 @@ export function CaptainScreen({ game, seat, pack, captain }: CaptainScreenProps)
                   wrapped ? "bg-gold! text-ink!" : ""
                 }`}
               >
-                {captain.wrapping === slot
-                  ? "Wrapping…"
-                  : wrapped
-                    ? `${symbol} is captain`
-                    : `Wrap ${symbol}`}
+                {captain.wrapping === slot ? (
+                  "Wrapping…"
+                ) : wrapped ? (
+                  <>
+                    {symbol}
+                    <span className="whitespace-pre portrait:sr-only"> is captain</span>
+                  </>
+                ) : (
+                  `Wrap ${symbol}`
+                )}
               </Button>
             </li>
           );

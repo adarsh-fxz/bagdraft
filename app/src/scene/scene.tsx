@@ -63,6 +63,7 @@ export function Scene({ model, ref, children }: SceneProps) {
       {plate && <div className="scene-plate" data-plate={plate} aria-hidden />}
       <canvas ref={canvas} aria-hidden className="pointer-events-none absolute inset-0 size-full" />
       {children}
+      <p className="scene-turn">Turn your phone upright to play.</p>
     </div>
   );
 }

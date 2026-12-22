@@ -1,4 +1,4 @@
-import type { Orientation } from "./layout";
+import { type Orientation, orientationNow } from "./layout";
 import { EMPTY_SCENE, type SceneModel, type ScenePhase } from "./model";
 import { paintGifts } from "./paint/gifts";
 import { paintRace } from "./paint/race";
@@ -197,7 +197,7 @@ export class Stage {
     if (width === 0 || height === 0) return;
     const style = getComputedStyle(this.canvas);
     const unit = parseFloat(style.getPropertyValue("--u")) || 10;
-    const orientation = matchMedia("(orientation: portrait)").matches ? "portrait" : "landscape";
+    const orientation = orientationNow();
     const density =
       Math.min(MAX_DENSITY, devicePixelRatio || 1, Math.sqrt(MAX_PIXELS / (width * height))) *
       this.quality;

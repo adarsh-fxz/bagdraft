@@ -9,7 +9,7 @@ import { useInstalledWallets } from "@/hooks/use-installed-wallets";
 import { explorerAccount } from "@/lib/chain";
 import { shortKey, usd } from "@/lib/format";
 import { type Balances, SOL_FLOOR, requestFunds } from "@/lib/funds";
-import { type Player, useWallet } from "@/lib/wallet";
+import { type Player, SESSION_SECONDS, useWallet } from "@/lib/wallet";
 
 interface WalletMenuProps {
   id: string;
@@ -97,7 +97,8 @@ export function WalletMenu(props: WalletMenuProps) {
 function LinkedWallet({ player, expired, now, locked, onClose }: WalletMenuProps) {
   const { linked, status, renew, disconnect } = useWallet();
   if (!linked) return null;
-  const minutesLeft = Math.max(1, Math.ceil(((player.sessionEnds ?? now) - now) / 60));
+  const secondsLeft = Math.min(SESSION_SECONDS, (player.sessionEnds ?? now) - now);
+  const minutesLeft = Math.max(1, Math.ceil(secondsLeft / 60));
 
   return (
     <>
@@ -114,7 +115,7 @@ function LinkedWallet({ player, expired, now, locked, onClose }: WalletMenuProps
         <Button
           size="sm"
           variant={expired ? "primary" : "raised"}
-          className="flex-1"
+          className="flex-1 px-2!"
           disabled={status !== null}
           onClick={() => void renew()}
         >
@@ -123,7 +124,7 @@ function LinkedWallet({ player, expired, now, locked, onClose }: WalletMenuProps
         <Button
           size="sm"
           variant="raised"
-          className="flex-1"
+          className="flex-1 px-2!"
           disabled={status !== null || locked !== null}
           onClick={() => {
             disconnect();

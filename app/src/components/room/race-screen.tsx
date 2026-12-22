@@ -70,7 +70,7 @@ export function RaceScreen(props: RaceScreenProps) {
   return (
     <>
       <RaceClock endsAt={game.endsAt} />
-      <section className="absolute top-25 right-8 bottom-8 flex w-90 flex-col rounded-2xl bg-board p-5 pb-4 shadow-panel portrait:inset-x-2 portrait:top-135 portrait:bottom-2 portrait:w-auto portrait:p-3 portrait:pb-2">
+      <section className="absolute top-25 right-8 bottom-8 flex w-90 flex-col rounded-2xl bg-board p-5 pb-4 shadow-panel portrait:right-auto portrait:left-1/2 portrait:top-135 portrait:bottom-2 portrait:w-[min(100vw-16px,var(--u)*46)] portrait:-translate-x-1/2 portrait:p-3 portrait:pb-2">
         <h2 className="px-1 font-display text-2xl font-extrabold portrait:hidden">{title}</h2>
         <RaceChart
           history={history}
@@ -85,6 +85,7 @@ export function RaceScreen(props: RaceScreenProps) {
                 seat={seat}
                 place={index + 1}
                 name={game.seats[seat]!.name}
+                tightName={game.seats[seat]!.tightName}
                 total={totals?.[seat] ?? null}
                 mine={seat === me}
                 canThrow={me !== null && seat !== me}
@@ -132,6 +133,7 @@ interface SeatRowProps {
   seat: number;
   place: number;
   name: string;
+  tightName: string;
   total: number | null;
   mine: boolean;
   canThrow: boolean;
@@ -141,12 +143,14 @@ interface SeatRowProps {
 const ROW =
   "flex min-h-11 w-full items-center gap-3 rounded-lg px-2 text-left text-base font-semibold portrait:gap-1.5 portrait:px-1.5 portrait:text-sm";
 
-function SeatRow({ seat, place, name, total, mine, canThrow, onThrow }: SeatRowProps) {
+function SeatRow(props: SeatRowProps) {
+  const { seat, place, name, tightName, total, mine, canThrow, onThrow } = props;
   const content: ReactNode = (
     <>
       <span className="tabular w-4 text-mute portrait:hidden">{place}</span>
       <Face seat={seat} size={9} className="portrait:size-7!" />
-      <span className="whitespace-nowrap">{name}</span>
+      <span className="whitespace-nowrap portrait:hidden">{name}</span>
+      <span className="hidden whitespace-nowrap portrait:inline">{tightName}</span>
       {canThrow && (
         <span className="ml-1 text-xs font-medium text-mute opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100 portrait:hidden">
           Throw snow

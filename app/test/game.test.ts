@@ -102,8 +102,16 @@ describe("the scene", () => {
     id: 1n,
     state: "drafting",
     seats: [
-      { index: 0, name: "You", bot: false, mine: true, slots: [], captain: null },
-      { index: 1, name: "Bot 1", bot: true, mine: false, slots: [], captain: null },
+      { index: 0, name: "You", tightName: "You", bot: false, mine: true, slots: [], captain: null },
+      {
+        index: 1,
+        name: "Bot 1",
+        tightName: "Bot 1",
+        bot: true,
+        mine: false,
+        slots: [],
+        captain: null,
+      },
     ],
     me: 0,
     pack: null,

@@ -1,22 +1,37 @@
 @import "tailwindcss";
 
 @theme {
-  --color-navy: #0d1726;
-  --color-board: #142338;
-  --color-board-raised: #1b2e48;
-  --color-line: #26405f;
-  --color-chalk: #eaf0f6;
-  --color-mute: #8fa3bb;
+  /* A winter night: deep blue ground, lamplight gold, one red for the main action. */
+  --color-navy: #0a1628;
+  --color-board: #0e1c2e;
+  --color-board-raised: #1d314b;
+  --color-line: #25384f;
+  --color-chalk: #f4f7fa;
+  --color-mute: #aebece;
+  --color-ink: #0b1622;
 
-  --color-ice: #7cc4ff;
-  --color-violet: #b89cff;
-  --color-flare: #ff8a3d;
-  --color-gold: #ffd23f;
-  --color-gain: #3ddc97;
-  --color-loss: #ff5c7a;
+  --color-ice: #8fc1ff;
+  --color-violet: #d3b4ff;
+  --color-flare: #ffb27a;
+  --color-gold: #ffc46b;
+  --color-berry: #d7263d;
+  --color-gain: #4ade94;
+  --color-loss: #ff7a7a;
 
-  --font-display: var(--font-big-shoulders), "Arial Narrow", sans-serif;
-  --font-sans: var(--font-plex), system-ui, sans-serif;
+  --font-sans: var(--font-mona), system-ui, sans-serif;
+
+  --shadow-panel: 0 24px 50px rgb(3 10 20 / 0.45);
+}
+
+/*
+ * One stage unit. The game screens are drawn on a stage 144 x 90 units (39 x 84.4 on a
+ * phone) that scales with the window, and both the canvas and the CSS measure in it.
+ * Registered so that scripts read it back in pixels.
+ */
+@property --u {
+  syntax: "<length>";
+  inherits: true;
+  initial-value: 10px;
 }
 
 @layer base {
@@ -31,6 +46,10 @@
     min-height: 100dvh;
   }
 
+  button:not(:disabled) {
+    cursor: pointer;
+  }
+
   :focus-visible {
     outline: 2px solid var(--color-gold);
     outline-offset: 2px;
@@ -38,12 +57,133 @@
 
   ::selection {
     background: var(--color-gold);
-    color: var(--color-navy);
+    color: var(--color-ink);
   }
 }
 
+@layer components {
+  /*
+   * Inside a scene every Tailwind size follows the stage unit, so ordinary classes are
+   * written as if the window were 1440 x 900 (or 390 x 844) and scale from there. Text
+   * stops shrinking before it gets hard to read.
+   */
+  .scene {
+    --u: max(6.6px, min(100vw / 144, 100svh / 90));
+    --spacing: calc(var(--u) * 0.4);
+    --text-xs: max(11px, calc(var(--u) * 1.25));
+    --text-sm: max(11.5px, calc(var(--u) * 1.4));
+    --text-base: max(12px, calc(var(--u) * 1.6));
+    --text-lg: max(13px, calc(var(--u) * 1.8));
+    --text-xl: max(14px, calc(var(--u) * 2));
+    --text-2xl: calc(var(--u) * 2.4);
+    --text-3xl: calc(var(--u) * 2.9);
+    --text-4xl: calc(var(--u) * 3.6);
+    --text-5xl: calc(var(--u) * 4.8);
+    --text-6xl: calc(var(--u) * 5.6);
+
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    height: max(100svh, calc(var(--u) * 90));
+    background: #0a1c3a;
+    font-size: var(--text-base);
+  }
+
+  /* The stage box, centred on the bottom edge like the background art behind it. */
+  .scene-stage {
+    position: absolute;
+    left: 50%;
+    bottom: 0;
+    width: calc(var(--u) * 144);
+    height: calc(var(--u) * 90);
+    margin-left: calc(var(--u) * -72);
+    pointer-events: none;
+  }
+
+  .scene-stage > * {
+    pointer-events: auto;
+  }
+
+  .scene-plate {
+    position: absolute;
+    left: 50%;
+    bottom: 0;
+    width: max(calc(var(--u) * 200), 100vw);
+    aspect-ratio: 200 / 112;
+    transform: translateX(-50%);
+    background: center bottom / cover no-repeat;
+  }
+
+  .scene-plate[data-plate="title"] {
+    background-image: url("/scene/title.webp");
+  }
+  .scene-plate[data-plate="tree"] {
+    background-image: url("/scene/tree.webp");
+  }
+  .scene-plate[data-plate="dawn"] {
+    background-image: url("/scene/dawn.webp");
+  }
+
+  @media (orientation: portrait) {
+    .scene {
+      --u: min(100vw / 39, max(8.4px, 100svh / 84.4));
+      height: max(100svh, calc(var(--u) * 84.4));
+    }
+
+    .scene-stage {
+      width: calc(var(--u) * 39);
+      height: calc(var(--u) * 84.4);
+      margin-left: calc(var(--u) * -19.5);
+    }
+
+    .scene-plate {
+      width: max(calc(var(--u) * 62), 100vw);
+      aspect-ratio: 62 / 97.4;
+    }
+    .scene-plate[data-plate="title"] {
+      background-image: url("/scene/title-portrait.webp");
+    }
+    .scene-plate[data-plate="tree"] {
+      background-image: url("/scene/tree-portrait.webp");
+    }
+    .scene-plate[data-plate="dawn"] {
+      bottom: calc(var(--u) * 15);
+    }
+    .scene:has(.scene-plate[data-plate="dawn"]) {
+      background: #b9bac1;
+    }
+  }
+}
+
+/* Headings use the wide cut of Mona Sans. */
+@utility font-display {
+  font-stretch: 115%;
+  letter-spacing: -0.022em;
+  line-height: 1.04;
+  text-wrap: balance;
+}
+
+/* Figures: digits of equal width, so live numbers never jitter. */
 @utility tabular {
+  font-family: var(--font-figures), var(--font-mona), system-ui, sans-serif;
   font-variant-numeric: tabular-nums;
+}
+
+/* One cell of a sprite sheet, set by --col and --row. */
+@utility ornament {
+  display: block;
+  flex: none;
+  width: var(--size);
+  height: calc(var(--size) * 1.192);
+  background: url("/scene/ornaments.webp") calc(var(--col) / 5 * 100%) calc(var(--row) / 5 * 100%) /
+    600% 600% no-repeat;
+}
+
+@utility face {
+  display: block;
+  flex: none;
+  border-radius: 50%;
+  background: #2a3e57 url("/scene/faces.webp") calc(var(--col) / 5 * 100%) 38% / 600% auto no-repeat;
 }
 
 @media (prefers-reduced-motion: reduce) {

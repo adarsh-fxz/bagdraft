@@ -1,38 +1,38 @@
-import type { Metadata } from "next";
-import { Big_Shoulders, IBM_Plex_Sans } from "next/font/google";
+import type { Metadata, Viewport } from "next";
+import { Figtree, Mona_Sans } from "next/font/google";
 import type { ReactNode } from "react";
-
-import { SiteHeader } from "@/components/site-header";
 
 import "./globals.css";
 
-const display = Big_Shoulders({
+const mona = Mona_Sans({
   subsets: ["latin"],
-  weight: ["600", "800", "900"],
-  variable: "--font-big-shoulders",
-  // No metric overrides exist for this face, so skip the generated fallback.
-  adjustFontFallback: false,
+  axes: ["wdth"],
+  variable: "--font-mona",
 });
 
-const sans = IBM_Plex_Sans({
+/** Figures only: its digits share one width and have no slashed zero. */
+const figures = Figtree({
   subsets: ["latin"],
-  weight: ["400", "500", "600"],
-  variable: "--font-plex",
+  variable: "--font-figures",
 });
+
+const host = process.env.VERCEL_PROJECT_PRODUCTION_URL;
 
 export const metadata: Metadata = {
-  title: "BAGDRAFT: draft your bag",
+  metadataBase: new URL(host ? `https://${host}` : "http://localhost:3000"),
+  title: "BAGDRAFT: fill your bag",
   description:
-    "A fantasy snake draft of real tokens. Six players, eighteen tokens, three picks each. The best bag at the final bell takes the pot.",
+    "Pick three real tokens off the tree, then race five rivals on live prices. The best bag takes the pot.",
+};
+
+export const viewport: Viewport = {
+  themeColor: "#0a1628",
 };
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="en" className={`${display.variable} ${sans.variable}`}>
-      <body>
-        <SiteHeader />
-        {children}
-      </body>
+    <html lang="en" className={`${mona.variable} ${figures.variable}`}>
+      <body>{children}</body>
     </html>
   );
 }

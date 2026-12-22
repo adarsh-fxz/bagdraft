@@ -6,6 +6,8 @@ import { PlayerError } from "./errors";
 
 /** Below this a player may run out of SOL for a room's rent and fees. */
 export const SOL_FLOOR = 0.02 * LAMPORTS_PER_SOL;
+/** The faucet fills a player up to this much. A room costs its creator about 0.004 SOL. */
+export const SOL_GRANT = 0.035 * LAMPORTS_PER_SOL;
 
 export interface Balances {
   lamports: number;

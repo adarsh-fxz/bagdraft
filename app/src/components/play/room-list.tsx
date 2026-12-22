@@ -8,7 +8,8 @@ import { useRouter } from "next/navigation";
 import { Button, buttonStyle } from "@/components/ui/button";
 import { Face } from "@/components/ui/sprites";
 import { useAction } from "@/hooks/use-action";
-import { type Listing, useRecentRooms } from "@/hooks/use-recent-rooms";
+import { useRecentRooms } from "@/hooks/use-recent-rooms";
+import type { Listing } from "@/lib/recent-rooms";
 import { joinRoom } from "@/lib/rooms";
 import { useWallet } from "@/lib/wallet";
 

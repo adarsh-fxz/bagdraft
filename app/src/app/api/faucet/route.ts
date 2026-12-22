@@ -3,16 +3,14 @@ import {
   createMintToInstruction,
   getAssociatedTokenAddressSync,
 } from "@solana/spl-token";
-import { Keypair, LAMPORTS_PER_SOL, PublicKey, SystemProgram } from "@solana/web3.js";
+import { Keypair, PublicKey, SystemProgram } from "@solana/web3.js";
 import { NextResponse } from "next/server";
 
 import { sendInstructions } from "@bagdraft/sdk";
 
 import { MINT, TOKEN_DECIMALS, baseConnection } from "@/lib/chain";
+import { SOL_FLOOR, SOL_GRANT } from "@/lib/funds";
 
-/** Enough SOL for a few rooms' rent and fees. */
-const SOL_GRANT = 0.05 * LAMPORTS_PER_SOL;
-const SOL_FLOOR = 0.02 * LAMPORTS_PER_SOL;
 const TOKEN_GRANT = 200n * 10n ** BigInt(TOKEN_DECIMALS);
 const TOKEN_FLOOR = 40n * 10n ** BigInt(TOKEN_DECIMALS);
 const COOLDOWN_MS = 60_000;

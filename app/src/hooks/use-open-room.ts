@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 
+import { finishLeftRooms } from "@/lib/finish-rooms";
 import { QUICK_MATCH_SECONDS, openRoom } from "@/lib/rooms";
 import { useWallet } from "@/lib/wallet";
 
@@ -25,6 +26,8 @@ export function useOpenRoom() {
           const id = await openRoom(matchSeconds, withBots);
           setLeaving(true);
           router.push(`/room/${id}`);
+          const { player } = useWallet.getState();
+          if (player) finishLeftRooms(player.signer).catch(() => undefined);
         },
         "The room did not open. Try again.",
       ),

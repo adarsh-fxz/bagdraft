@@ -34,9 +34,17 @@ async function openedBy(roomId: bigint): Promise<PublicKey | null> {
   }
 }
 
+/** Seats house bots in every free seat and hands the full room to the rollup. */
+async function startWithBots(owner: PublicKey, roomId: bigint, houseVault: PublicKey) {
+  return Promise.all([
+    client.fillWithBotsIx({ caller: owner, roomId, houseVault }),
+    client.startRoomIx({ payer: owner, roomId }),
+  ]);
+}
+
 /**
- * Opens a room with the player in the first seat, and with house bots in the rest if
- * `withBots`. Returns its id. Two players may ask for the same room number at once; the
+ * Opens a room with the player in the first seat. With `withBots` the same transaction fills
+ * the other seats and starts the room. Returns its id. Two players may ask for the same room number at once; the
  * slower one gets the next number.
  */
 export async function openRoom(matchSeconds: number, withBots: boolean): Promise<bigint> {
@@ -46,10 +54,7 @@ export async function openRoom(matchSeconds: number, withBots: boolean): Promise
     const roomId = toBigInt(config.nextRoomId);
     if (attempt === 1) await ensureFunds(owner, toBigInt(config.buyIn));
     const instructions = [await client.createRoomIx({ creator: owner, config, matchSeconds })];
-    if (withBots) {
-      const { houseVault } = config;
-      instructions.push(await client.fillWithBotsIx({ caller: owner, roomId, houseVault }));
-    }
+    if (withBots) instructions.push(...(await startWithBots(owner, roomId, config.houseVault)));
     try {
       await sendAsOwner(instructions);
       return roomId;
@@ -70,10 +75,10 @@ export async function joinRoom(roomId: bigint): Promise<void> {
   await sendAsOwner([await client.joinRoomIx({ player: owner, roomId, mint: config.mint })]);
 }
 
-/** Seats house bots in every free seat. */
+/** Fills the free seats with house bots and starts the room. */
 export async function fillWithBots(roomId: bigint): Promise<void> {
   const owner = seatOwner();
   const { houseVault } = await client.fetchConfig();
   await ensureFunds(owner, 0n);
-  await sendAsOwner([await client.fillWithBotsIx({ caller: owner, roomId, houseVault })]);
+  await sendAsOwner(await startWithBots(owner, roomId, houseVault));
 }

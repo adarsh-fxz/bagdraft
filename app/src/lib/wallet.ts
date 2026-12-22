@@ -11,6 +11,7 @@ import type { Wallet, WalletAccount } from "@wallet-standard/base";
 import { create } from "zustand";
 
 import { baseConnection, sendBase } from "./chain";
+import { PlayerError } from "./errors";
 import { SOL_FLOOR, requestFunds } from "./funds";
 import { useRollup } from "./rollup";
 import {
@@ -30,20 +31,24 @@ const SESSION_TOP_UP = BigInt(0.01 * LAMPORTS_PER_SOL);
 const SESSION_MARGIN_SECONDS = 2 * 60;
 
 const BURNER_KEY = "bagdraft.player-key";
-const WALLET_KEY = "bagdraft.wallet";
+/** Holds the name of the connected wallet, or `GUEST`, so that a reload keeps it. */
+const CONNECTED_KEY = "bagdraft.wallet";
+const GUEST = "guest";
+/** A wallet that takes longer than this to come back has to be connected again. */
+const RESTORE_MS = 3_000;
 const sessionStorageKey = (authority: PublicKey) => `bagdraft.session.${authority.toBase58()}`;
 
 /**
  * Whoever is playing. `authority` owns the seat and the buy-in. `signer` signs rollup
- * transactions and room steps without popups: the in-browser key itself, or a session
- * key the wallet approved for an hour.
+ * transactions and room steps without popups: the guest wallet's own key, or a session key
+ * the player's wallet approved for an hour.
  */
 export interface Player {
-  kind: "browser" | "wallet";
+  kind: "guest" | "wallet";
   authority: PublicKey;
   signer: Keypair;
   sessionToken: PublicKey | null;
-  /** Unix seconds when the session key stops working; null for the in-browser key. */
+  /** Unix seconds when the session key stops working; null for the guest wallet. */
   sessionEnds: number | null;
 }
 
@@ -53,15 +58,23 @@ interface Linked {
 }
 
 interface WalletState {
-  /** The in-browser key. It always exists and signs the rollup sign-in challenge. */
+  /**
+   * The key this browser keeps. It always exists, because reading a room takes a signed
+   * rollup sign-in, but it plays only once the guest wallet is connected.
+   */
   burner: Keypair | null;
   linked: Linked | null;
+  /** Null until the player connects the guest wallet or their own. */
   player: Player | null;
-  /** Progress of linking a wallet, shown in place of the wallet chip's actions. */
+  /** False until a connection from an earlier visit had its chance to come back. */
+  ready: boolean;
+  /** Progress of connecting a wallet. */
   status: string | null;
   error: string | null;
-  /** Restores the in-browser key and any linked wallet. Call from an effect. */
+  /** Restores the browser's key and the last connection. Call from an effect. */
   load: () => void;
+  /** Connects the guest wallet. It is the same one every time in this browser. */
+  playAsGuest: () => void;
   /** Links a wallet and opens a session; one or two approvals in the wallet. */
   connect: (wallet: Wallet) => Promise<void>;
   /** Opens a fresh session for the linked wallet. */
@@ -83,8 +96,8 @@ function loadBurner(): Keypair {
   return keypair;
 }
 
-const browserPlayer = (burner: Keypair): Player => ({
-  kind: "browser",
+const guestPlayer = (burner: Keypair): Player => ({
+  kind: "guest",
   authority: burner.publicKey,
   signer: burner,
   sessionToken: null,
@@ -150,7 +163,7 @@ const describe = (cause: unknown) =>
 
 let stopWatching: (() => void) | null = null;
 
-/** Goes back to the guest key when the player disconnects or switches inside the wallet. */
+/** Disconnects here too when the player disconnects or switches inside the wallet. */
 function watch({ wallet, account }: Linked): void {
   stopWatching?.();
   stopWatching = onAccountLeft(wallet, account, () => useWallet.getState().disconnect());
@@ -160,15 +173,25 @@ export const useWallet = create<WalletState>((set, get) => ({
   burner: null,
   linked: null,
   player: null,
+  ready: false,
   status: null,
   error: null,
 
   load: () => {
     if (get().burner) return;
     const burner = loadBurner();
-    set({ burner, player: browserPlayer(burner) });
+    set({ burner });
     void useRollup.getState().connect(burner);
-    void restore();
+    const tooLong = new Promise<void>((resolve) => setTimeout(resolve, RESTORE_MS));
+    restored = Promise.race([restore(), tooLong]).then(() => set({ ready: true }));
+  },
+
+  playAsGuest: () => {
+    get().load();
+    const { burner } = get();
+    if (!burner) return;
+    window.localStorage.setItem(CONNECTED_KEY, GUEST);
+    set({ player: guestPlayer(burner), status: null, error: null });
   },
 
   connect: async (wallet) => {
@@ -178,11 +201,16 @@ export const useWallet = create<WalletState>((set, get) => ({
       if (!account) throw new Error("No Solana account in this wallet.");
       const linked = { wallet, account };
       const player = (await storedSession(accountKey(account))) ?? (await openSession(linked));
-      window.localStorage.setItem(WALLET_KEY, wallet.name);
+      // The player may have started a game as a guest while the wallet was waiting.
+      if (get().player) {
+        set({ status: null });
+        return;
+      }
+      window.localStorage.setItem(CONNECTED_KEY, wallet.name);
       set({ linked, player, status: null });
       watch(linked);
     } catch (cause) {
-      set({ status: null, error: describe(cause) });
+      set({ status: null, error: get().player ? null : describe(cause) });
     }
   },
 
@@ -198,37 +226,53 @@ export const useWallet = create<WalletState>((set, get) => ({
   },
 
   disconnect: () => {
-    const { linked, burner } = get();
-    window.localStorage.removeItem(WALLET_KEY);
+    const { linked } = get();
+    window.localStorage.removeItem(CONNECTED_KEY);
     stopWatching?.();
     stopWatching = null;
     if (linked) void disconnectWallet(linked.wallet);
-    set({ linked: null, player: burner ? browserPlayer(burner) : null, error: null });
+    set({ linked: null, player: null, error: null });
   },
 }));
 
-/** Re-links the last wallet without popups if it still trusts the site and its session is live. */
+let restored: Promise<void> = Promise.resolve();
+
+/**
+ * Brings back the last connection without popups: the guest wallet, or a wallet that still
+ * trusts the site and has time left in its session.
+ */
 async function restore(): Promise<void> {
-  const name = window.localStorage.getItem(WALLET_KEY);
+  const name = window.localStorage.getItem(CONNECTED_KEY);
   if (!name) return;
+  if (name === GUEST) {
+    useWallet.getState().playAsGuest();
+    return;
+  }
   try {
     const wallet = await findWallet(name);
     const account = wallet && (await connectWallet(wallet, true));
     const player = account && (await storedSession(accountKey(account)));
-    if (!wallet || !account || !player) return;
+    if (!wallet || !account || !player || useWallet.getState().player) return;
     const linked = { wallet, account };
     useWallet.setState({ linked, player });
     watch(linked);
   } catch {
-    // Stay on the in-browser key; linking again takes one click.
+    // Connecting again takes one click.
   }
 }
 
-/** Sends instructions that the seat owner must sign: the in-browser key, or a wallet popup. */
+/** Whoever is connected, once the last connection had its chance to come back. */
+export async function connectedPlayer(): Promise<Player | null> {
+  useWallet.getState().load();
+  await restored;
+  return useWallet.getState().player;
+}
+
+/** Sends instructions that the seat owner must sign: the guest key, or a wallet popup. */
 export function sendAsOwner(instructions: TransactionInstruction[]): Promise<string> {
   const { player, linked } = useWallet.getState();
-  if (!player) return Promise.reject(new Error("Still loading your key."));
-  if (player.kind === "browser") return sendBase(instructions, player.signer);
+  if (!player) return Promise.reject(new PlayerError("Connect a wallet first."));
+  if (player.kind === "guest") return sendBase(instructions, player.signer);
   if (!linked) return Promise.reject(new Error("Link your wallet again."));
   return sendWithWallet(linked.wallet, linked.account, instructions);
 }
@@ -237,7 +281,7 @@ export function sendAsOwner(instructions: TransactionInstruction[]): Promise<str
 export const sessionLive = (player: Player, now = nowSeconds()) =>
   player.sessionEnds === null || player.sessionEnds > now;
 
-/** Signer accounts for a pick or a captain seal: direct for the in-browser key, else via session. */
+/** Signer accounts for a pick or a captain seal: direct for the guest wallet, else via session. */
 export const actingAs = (player: Player) => ({
   signer: player.signer.publicKey,
   player: player.authority,

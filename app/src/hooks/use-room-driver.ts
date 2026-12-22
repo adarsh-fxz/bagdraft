@@ -11,7 +11,7 @@ import { nextStep } from "@/lib/room-steps";
 const RETRY_SECONDS = 5;
 
 /**
- * Drives a room through its lifecycle with the player's key. Every player in the room runs
+ * Drives a room through its lifecycle with the player's key. Everyone in the room runs
  * this; whoever lands a step first wins, the others see the state move on.
  */
 export function useRoomDriver(

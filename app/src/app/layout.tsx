@@ -2,6 +2,8 @@ import type { Metadata, Viewport } from "next";
 import { Figtree, Mona_Sans } from "next/font/google";
 import type { ReactNode } from "react";
 
+import { ConnectDialog } from "@/components/wallet/connect-dialog";
+
 import "./globals.css";
 
 const mona = Mona_Sans({
@@ -32,7 +34,10 @@ export const viewport: Viewport = {
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="en" className={`${mona.variable} ${figures.variable}`}>
-      <body>{children}</body>
+      <body>
+        {children}
+        <ConnectDialog />
+      </body>
     </html>
   );
 }

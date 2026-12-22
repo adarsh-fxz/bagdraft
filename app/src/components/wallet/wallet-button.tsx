@@ -2,28 +2,27 @@
 
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 
+import { PersonIcon } from "@/components/ui/icons";
 import { useBalances } from "@/hooks/use-balances";
 import { useDismiss } from "@/hooks/use-dismiss";
 import { useNow } from "@/hooks/use-now";
+import { useAskingPlayer } from "@/lib/ask-player";
 import { shortKey, usd } from "@/lib/format";
-import { sessionLive, useWallet } from "@/lib/wallet";
+import type { Balances } from "@/lib/funds";
+import { type Player, sessionLive, useWallet } from "@/lib/wallet";
 
 import { WalletMenu } from "./wallet-menu";
 
-/** `playing` while the player holds a seat, `finding` until we know whether they do. */
-export type WalletMode = "free" | "finding" | "playing";
-
 interface WalletButtonProps {
-  mode?: WalletMode;
+  /** The player holds a seat, so the wallet cannot be switched now. */
+  playing?: boolean;
+  /** Leaves out the address on a phone, where the bar has other things to show. */
+  short?: boolean;
 }
 
-/**
- * "Connect wallet" for guests; the linked wallet and its balance once connected. Guests
- * play with a key kept in this browser, so connecting is never required. A guest who holds a
- * seat cannot switch to a wallet, so they see who they are playing as instead.
- */
-export function WalletButton({ mode = "free" }: WalletButtonProps) {
-  const { player, linked, status, error, load } = useWallet();
+/** "Connect wallet", and once connected the wallet's address. Opens the wallet menu. */
+export function WalletButton({ playing = false, short = false }: WalletButtonProps) {
+  const { player, ready, status, error, load } = useWallet();
   const { balances, refresh } = useBalances(player?.authority ?? null);
   const now = useNow(15_000);
   const [open, setOpen] = useState(false);
@@ -33,16 +32,14 @@ export function WalletButton({ mode = "free" }: WalletButtonProps) {
 
   useEffect(load, [load]);
   useDismiss(area, open, close);
-  // A wallet error needs the menu, where the player can try again.
+  // A wallet error needs a place to try again: the connect dialog if it is open, or the menu.
   useEffect(() => {
-    if (error) setOpen(true);
+    if (error && !useAskingPlayer.getState().asking) setOpen(true);
   }, [error]);
 
-  if (!player) return <div className="h-11 w-32 rounded-full bg-board" aria-hidden />;
-  if (!linked && mode === "finding") return null;
-  if (!linked && mode === "playing") return <GuestLabel />;
+  if (!ready) return <div className="h-11 w-32 rounded-full bg-board" aria-hidden />;
 
-  const expired = !sessionLive(player, now);
+  const expired = player !== null && !sessionLive(player, now);
 
   return (
     <div ref={area} className="relative">
@@ -51,30 +48,20 @@ export function WalletButton({ mode = "free" }: WalletButtonProps) {
         onClick={() => setOpen((value) => !value)}
         aria-expanded={open}
         aria-controls={menuId}
-        className={`flex h-11 items-center gap-2 rounded-full px-4 text-sm ring-1 ring-line font-semibold whitespace-nowrap transition-colors ${
+        className={`flex h-11 items-center gap-2 rounded-full px-4 text-sm font-semibold whitespace-nowrap ring-1 ring-line transition-colors max-sm:px-3.5 ${
           expired ? "bg-gold text-ink" : "bg-board hover:bg-board-raised"
         }`}
       >
         {status ? (
           "Connecting…"
-        ) : linked ? (
-          <>
-            <img src={linked.wallet.icon} alt="" className="size-5 rounded-sm" />
-            {expired ? (
-              "Renew session"
-            ) : (
-              <>
-                <span className="tabular">{balances ? usd(balances.tokens) : "…"}</span>
-                <span className="font-medium text-mute portrait:hidden">
-                  {shortKey(player.authority)}
-                </span>
-              </>
-            )}
-          </>
+        ) : expired ? (
+          "Renew session"
+        ) : player ? (
+          <Identity player={player} balances={balances} short={short} />
         ) : (
-          <>
-            Connect<span className="-ml-1 portrait:hidden"> wallet</span>
-          </>
+          <span>
+            Connect<span className="portrait:hidden"> wallet</span>
+          </span>
         )}
       </button>
       {open && (
@@ -84,8 +71,8 @@ export function WalletButton({ mode = "free" }: WalletButtonProps) {
           balances={balances}
           expired={expired}
           now={now}
-          playing={mode === "playing"}
-          onFunded={refresh}
+          playing={playing}
+          refresh={refresh}
           onClose={close}
         />
       )}
@@ -93,11 +80,32 @@ export function WalletButton({ mode = "free" }: WalletButtonProps) {
   );
 }
 
-function GuestLabel() {
+interface IdentityProps {
+  player: Player;
+  balances: Balances | null;
+  short: boolean;
+}
+
+/** Who is connected. A phone or a small window has room for either the name or the address. */
+function Identity({ player, balances, short }: IdentityProps) {
+  const linked = useWallet((state) => state.linked);
+  const name = linked ? (balances ? usd(balances.tokens) : "…") : "Guest";
+
   return (
-    <p className="flex h-11 items-center rounded-full bg-board px-4 text-sm font-semibold whitespace-nowrap text-mute max-sm:px-3.5">
-      <span className="max-sm:hidden">Playing as guest</span>
-      <span className="sm:hidden">Guest</span>
-    </p>
+    <>
+      {linked ? (
+        <img src={linked.wallet.icon} alt="" className="size-5 rounded-sm" />
+      ) : (
+        <PersonIcon className={`size-4.5 ${short ? "portrait:hidden" : ""}`} />
+      )}
+      <span className={`tabular not-portrait:max-[52rem]:hidden ${short ? "" : "portrait:hidden"}`}>
+        {name}
+      </span>
+      <span
+        className={`font-medium text-mute ${short ? "portrait:hidden" : "portrait:text-chalk"}`}
+      >
+        {shortKey(player.authority)}
+      </span>
+    </>
   );
 }

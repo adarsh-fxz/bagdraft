@@ -63,7 +63,7 @@ export function HomeScreen() {
             {error ? (
               <span className="text-loss">{error}</span>
             ) : (
-              (notice ?? "Free to play. No wallet needed.")
+              (notice ?? "Free to play. No wallet? Use a guest one.")
             )}
           </p>
           <button

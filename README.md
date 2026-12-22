@@ -12,10 +12,11 @@ wallet extension needed, or bring Phantom or Backpack)
 
 ## For judges: a 60-second check
 
-1. Open [bagdraft.vercel.app](https://bagdraft.vercel.app) and press **Play now**. There is nothing
-   to install or sign: the page holds a devnet key in your browser, a faucet sends it test SOL and
-   $200 in test dollars, and one transaction opens your room, seats five house bots and hands the
-   room to the private rollup. VRF hangs eighteen tokens on the tree, and the draft starts.
+1. Open [bagdraft.vercel.app](https://bagdraft.vercel.app), press **Play now** and choose **Guest
+   wallet**. There is nothing to install or sign: the page holds a devnet key in your browser, a
+   faucet sends it test SOL and $200 in test dollars, and one transaction opens your room, seats
+   five house bots and hands the room to the private rollup. VRF hangs eighteen tokens on the tree,
+   and the draft starts.
 2. When the title says **Your pick**, tap an ornament and press **Draft**. Every pick is a free
    rollup transaction. If you wait, the crank picks for you after ten seconds.
 3. After the third round, **Wrap your captain**: its move counts twice, and nobody else can see
@@ -24,7 +25,7 @@ wallet extension needed, or bring Phantom or Backpack)
    Pricing Oracle. At the finish the program reveals every captain, scores the bags, commits the
    room back to Solana, and pays the winner and runner-up.
 
-To use your own wallet, press **Connect wallet** and choose Phantom or Backpack. It approves one
+To use your own wallet, choose Phantom, Backpack or any other Solana wallet instead. It approves one
 1-hour session, and the session key signs every pick from then on. **Play with friends** opens a
 room with an invite link and lists the latest rooms.
 

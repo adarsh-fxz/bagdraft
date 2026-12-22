@@ -9,6 +9,7 @@ import { Button, buttonStyle } from "@/components/ui/button";
 import { Face } from "@/components/ui/sprites";
 import { useAction } from "@/hooks/use-action";
 import { useRecentRooms } from "@/hooks/use-recent-rooms";
+import { askForPlayer } from "@/lib/ask-player";
 import type { Listing } from "@/lib/recent-rooms";
 import { joinRoom } from "@/lib/rooms";
 import { useWallet } from "@/lib/wallet";
@@ -36,8 +37,9 @@ export function RoomList() {
   const router = useRouter();
   const { busy, error, run } = useAction<string>();
 
-  const join = (id: bigint) =>
-    run(
+  const join = async (id: bigint) => {
+    if (!(await askForPlayer())) return;
+    await run(
       id.toString(),
       async () => {
         await joinRoom(id);
@@ -45,6 +47,7 @@ export function RoomList() {
       },
       "You did not get a seat. Someone may have been faster.",
     );
+  };
 
   const sorted = rooms && [...rooms].sort((a, b) => Number(isWaiting(b)) - Number(isWaiting(a)));
 
@@ -69,8 +72,8 @@ export function RoomList() {
             room={room}
             viewer={player?.authority ?? null}
             joining={busy === room.id.toString()}
-            disabled={busy !== null || !player}
-            onJoin={() => join(room.id)}
+            disabled={busy !== null}
+            onJoin={() => void join(room.id)}
           />
         ))}
       </ul>

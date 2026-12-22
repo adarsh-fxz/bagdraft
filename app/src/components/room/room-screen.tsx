@@ -64,12 +64,14 @@ export function RoomScreen({ id, days: daysFromServer }: RoomScreenProps) {
   const room = useShownRoom(latest);
   const config = useConfig();
   const player = useWallet((state) => state.player);
+  // Someone who only watches still helps the room along with the browser's own key.
+  const driver = useWallet((state) => state.player?.signer ?? state.burner);
   const load = useWallet((state) => state.load);
   const days = useDays(daysFromServer);
   const scene = useRef<SceneHandle>(null);
 
   useEffect(load, [load]);
-  useRoomDriver(latest, config, player?.signer ?? null);
+  useRoomDriver(latest, config, driver);
 
   const viewer = player?.authority ?? null;
   const game = useMemo(() => room && viewRoom(room, viewer), [room, viewer]);
@@ -117,12 +119,10 @@ export function RoomScreen({ id, days: daysFromServer }: RoomScreenProps) {
   const throwSnowball = useCallback((seat: number) => scene.current?.toss(seat), []);
 
   const holdsSeat = game !== null && game.me !== null && !finished && game.state !== "cancelled";
-  const finding = game === null && error === null;
-  const walletMode = holdsSeat ? "playing" : finding ? "finding" : "free";
 
   return (
     <Scene model={model} ref={scene}>
-      <TopBar crowded={live} onLight={finished} walletMode={walletMode}>
+      <TopBar playing={holdsSeat} phoneWallet={live ? "none" : "name"} onLight={finished}>
         {game && (
           <span className="flex h-11 items-center gap-1.75 rounded-full bg-board px-4.5 text-base text-mute portrait:px-3.5 portrait:text-sm">
             Pot <span className="tabular font-bold text-gold">{usd(game.pot)}</span>

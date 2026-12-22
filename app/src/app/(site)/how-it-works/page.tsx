@@ -12,7 +12,7 @@ const PIECES = [
   },
   {
     title: "Your wallet signs once",
-    body: "Play with a key the page keeps in your browser, or link Phantom or Backpack. A wallet signs the buy-in and approves a one-hour session key, which signs every pick and captain seal, so the draft never stops for a popup.",
+    body: "Play with a guest wallet the page keeps in your browser, or connect your own. A wallet signs the buy-in and approves a one-hour session key, which signs every pick and captain seal, so the draft never stops for a popup.",
   },
   {
     title: "The room moves to a private rollup",

@@ -29,12 +29,26 @@ export async function fetchBalances(owner: PublicKey): Promise<Balances> {
 export const canPay = (balances: Balances, buyIn: bigint) =>
   balances.lamports >= SOL_FLOOR && balances.tokens >= buyIn;
 
-/** Asks the faucet to top up `address`. Resolves once the funds have arrived. */
-export async function requestFunds(address: PublicKey): Promise<void> {
+const requests = new Map<string, Promise<void>>();
+
+/**
+ * Asks the faucet to top up `address`. Resolves once the funds have arrived. The faucet
+ * turns down a second request, so callers at the same time share one.
+ */
+export function requestFunds(address: PublicKey): Promise<void> {
+  const key = address.toBase58();
+  const underway = requests.get(key);
+  if (underway) return underway;
+  const request = askFaucet(key).finally(() => requests.delete(key));
+  requests.set(key, request);
+  return request;
+}
+
+async function askFaucet(address: string): Promise<void> {
   const response = await fetch("/api/faucet", {
     method: "POST",
     headers: { "content-type": "application/json" },
-    body: JSON.stringify({ address: address.toBase58() }),
+    body: JSON.stringify({ address }),
   });
   // 409 means the wallet already holds enough.
   if (response.ok || response.status === 409) return;

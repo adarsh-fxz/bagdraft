@@ -13,6 +13,7 @@ import { CheckIcon, LinkIcon } from "@/components/ui/icons";
 import { useAction } from "@/hooks/use-action";
 import { useCopy } from "@/hooks/use-copy";
 import { useNow } from "@/hooks/use-now";
+import { askForPlayer } from "@/lib/ask-player";
 import { client } from "@/lib/chain";
 import { usd } from "@/lib/format";
 import type { Game } from "@/lib/game";
@@ -40,6 +41,16 @@ export function LobbyPanel({ room, game, config, player }: LobbyPanelProps) {
   const canCancel = hosting || (seated && botsOpenIn + ABANDON_SECONDS <= 0);
   const taken = account.seatCount;
 
+  const join = async () => {
+    if (!(await askForPlayer())) return;
+    await run("join", () => joinRoom(room.id), "You did not get a seat. Try again.");
+  };
+
+  const startWithBots = async () => {
+    if (!(await askForPlayer())) return;
+    await run("bots", () => fillWithBots(room.id), "The bots did not sit down. Try again.");
+  };
+
   const cancel = async () => {
     if (!player || !config) return;
     await sendAsOwner([await client.refundIx({ caller: player.authority, room, config })]);
@@ -58,22 +69,15 @@ export function LobbyPanel({ room, game, config, player }: LobbyPanelProps) {
 
       <div className="mt-5 flex flex-col gap-2.5 portrait:mt-3 portrait:grid portrait:grid-cols-2 portrait:gap-2">
         {!seated && (
-          <Button
-            onClick={() =>
-              run("join", () => joinRoom(room.id), "You did not get a seat. Try again.")
-            }
-            disabled={!player || busy !== null}
-          >
+          <Button onClick={() => void join()} disabled={busy !== null}>
             {busy === "join" ? "Joining…" : "Take a sled"}
           </Button>
         )}
         {(seated || canFill) && (
           <Button
             variant={seated && canFill ? "primary" : "raised"}
-            onClick={() =>
-              run("bots", () => fillWithBots(room.id), "The bots did not sit down. Try again.")
-            }
-            disabled={!player || !canFill || busy !== null}
+            onClick={() => void startWithBots()}
+            disabled={!canFill || busy !== null}
           >
             {busy === "bots"
               ? "Seating bots…"

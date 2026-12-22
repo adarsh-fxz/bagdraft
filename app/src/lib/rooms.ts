@@ -22,7 +22,7 @@ const OPEN_ATTEMPTS = 3;
 /** The address that owns this player's seat and buy-in. */
 function seatOwner(): PublicKey {
   const { player } = useWallet.getState();
-  if (!player) throw new PlayerError("Still getting your key ready. Try again in a second.");
+  if (!player) throw new PlayerError("Connect a wallet first.");
   return player.authority;
 }
 

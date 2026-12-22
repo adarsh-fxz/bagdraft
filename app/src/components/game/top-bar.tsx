@@ -5,7 +5,7 @@ import type { ReactNode } from "react";
 
 import { useSound } from "@/audio/store";
 import { SpeakerIcon } from "@/components/ui/icons";
-import { WalletButton, type WalletMode } from "@/components/wallet/wallet-button";
+import { WalletButton } from "@/components/wallet/wallet-button";
 
 export const ROUND_BUTTON =
   "grid size-11 shrink-0 place-items-center rounded-full bg-board ring-1 ring-line transition-colors hover:bg-board-raised";
@@ -27,14 +27,20 @@ export function SoundButton() {
 
 interface TopBarProps {
   children?: ReactNode;
-  walletMode?: WalletMode;
-  /** Leaves room on a phone for the controls passed as children. */
-  crowded?: boolean;
+  /** The player holds a seat, so the wallet cannot be switched now. */
+  playing?: boolean;
+  /** What a phone shows of the wallet, next to the controls passed as children. */
+  phoneWallet?: "address" | "name" | "none";
   onLight?: boolean;
 }
 
 /** The bar on top of every game screen. */
-export function TopBar({ children, walletMode, crowded = false, onLight = false }: TopBarProps) {
+export function TopBar({
+  children,
+  playing,
+  phoneWallet = "address",
+  onLight = false,
+}: TopBarProps) {
   return (
     <header className="absolute inset-x-0 top-0 z-20 flex h-22 items-center gap-3 px-10 portrait:h-17 portrait:gap-2 portrait:px-4">
       <Link
@@ -47,8 +53,8 @@ export function TopBar({ children, walletMode, crowded = false, onLight = false 
       </Link>
       {children}
       <SoundButton />
-      <div className={`empty:hidden ${crowded ? "portrait:hidden" : ""}`}>
-        <WalletButton mode={walletMode} />
+      <div className={phoneWallet === "none" ? "portrait:hidden" : ""}>
+        <WalletButton playing={playing} short={phoneWallet === "name"} />
       </div>
     </header>
   );

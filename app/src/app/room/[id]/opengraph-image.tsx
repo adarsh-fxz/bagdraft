@@ -1,6 +1,6 @@
 import { type RoomSnapshot, payouts, roomState, toBigInt } from "@bagdraft/sdk";
 
-import { OG, OG_SIZE, OgFace, OgOrnament, loadSheets, shareCard } from "@/components/og/card";
+import { OG, OG_SIZE, loadFace, loadOrnament, shareCard } from "@/components/og/card";
 import { client } from "@/lib/chain";
 import { pct, usd } from "@/lib/format";
 import { finalRanking, viewRoom } from "@/lib/game";
@@ -47,7 +47,16 @@ export default async function Image({ params }: { params: Promise<{ id: string }
   const order = finalRanking(account);
   const split = payouts(account);
   const prizes = [usd(split.winner), usd(split.runnerUp)];
-  const sheets = await loadSheets();
+  const rows = await Promise.all(
+    order.slice(0, ROWS_SHOWN).map(async (index) => {
+      const seat = seats[index]!;
+      const [face, ...ornaments] = await Promise.all([
+        loadFace(index),
+        ...seat.slots.map((slot) => loadOrnament(account.pack[slot]!)),
+      ]);
+      return { index, seat, face, ornaments, score: Number(toBigInt(account.scores[index]!)) };
+    }),
+  );
 
   return shareCard(
     "dawn",
@@ -74,73 +83,72 @@ export default async function Image({ params }: { params: Promise<{ id: string }
           background: OG.board,
         }}
       >
-        {order.slice(0, ROWS_SHOWN).map((index, place) => {
-          const seat = seats[index]!;
-          const score = Number(toBigInt(account.scores[index]!));
-          return (
+        {rows.map(({ index, seat, face, ornaments, score }, place) => (
+          <div
+            key={index}
+            style={{
+              display: "flex",
+              alignItems: "center",
+              height: 86,
+              fontSize: 32,
+              borderTop: place === 0 ? "none" : `1px solid ${OG.line}`,
+            }}
+          >
+            <div style={{ display: "flex", width: 44, color: OG.mute }}>{String(place + 1)}</div>
+            {/* eslint-disable-next-line @next/next/no-img-element -- drawn by the image renderer. */}
+            <img alt="" src={face} width={60} height={60} />
+            <div style={{ display: "flex", marginLeft: 22, flexGrow: 1 }}>{seat.name}</div>
+            {seat.slots.map((slot, pick) => (
+              <div key={slot} style={{ display: "flex", position: "relative", marginLeft: 14 }}>
+                {/* eslint-disable-next-line @next/next/no-img-element -- drawn by the image renderer. */}
+                <img alt="" src={ornaments[pick]} width={58} height={69} />
+                {seat.captain === slot && (
+                  <div
+                    style={{
+                      display: "flex",
+                      position: "absolute",
+                      right: -8,
+                      bottom: 0,
+                      padding: "2px 8px",
+                      borderRadius: 14,
+                      fontSize: 18,
+                      fontWeight: 800,
+                      background: OG.gold,
+                      color: OG.ink,
+                    }}
+                  >
+                    ×2
+                  </div>
+                )}
+              </div>
+            ))}
             <div
-              key={index}
               style={{
                 display: "flex",
-                alignItems: "center",
-                height: 86,
-                fontSize: 32,
-                borderTop: place === 0 ? "none" : `1px solid ${OG.line}`,
+                justifyContent: "flex-end",
+                flexShrink: 0,
+                width: 170,
+                color: score > 0 ? OG.gain : score < 0 ? OG.loss : OG.mute,
               }}
             >
-              <div style={{ display: "flex", width: 44, color: OG.mute }}>{String(place + 1)}</div>
-              <OgFace source={sheets.faces} index={index} size={60} />
-              <div style={{ display: "flex", marginLeft: 22, flexGrow: 1 }}>{seat.name}</div>
-              {seat.slots.map((slot) => (
-                <div key={slot} style={{ display: "flex", position: "relative", marginLeft: 14 }}>
-                  <OgOrnament source={sheets.ornaments} index={account.pack[slot]!} size={58} />
-                  {seat.captain === slot && (
-                    <div
-                      style={{
-                        display: "flex",
-                        position: "absolute",
-                        right: -8,
-                        bottom: 0,
-                        padding: "2px 8px",
-                        borderRadius: 14,
-                        fontSize: 18,
-                        fontWeight: 800,
-                        background: OG.gold,
-                        color: OG.ink,
-                      }}
-                    >
-                      ×2
-                    </div>
-                  )}
-                </div>
-              ))}
-              <div
-                style={{
-                  display: "flex",
-                  justifyContent: "flex-end",
-                  flexShrink: 0,
-                  width: 170,
-                  color: score > 0 ? OG.gain : score < 0 ? OG.loss : OG.mute,
-                }}
-              >
-                {pct(score)}
-              </div>
-              <div
-                style={{
-                  display: "flex",
-                  justifyContent: "flex-end",
-                  flexShrink: 0,
-                  width: 110,
-                  fontWeight: 800,
-                  color: OG.gold,
-                }}
-              >
-                {prizes[place] ?? ""}
-              </div>
+              {pct(score)}
             </div>
-          );
-        })}
+            <div
+              style={{
+                display: "flex",
+                justifyContent: "flex-end",
+                flexShrink: 0,
+                width: 110,
+                fontWeight: 800,
+                color: OG.gold,
+              }}
+            >
+              {prizes[place] ?? ""}
+            </div>
+          </div>
+        ))}
       </div>
     </div>,
+    { final: true },
   );
 }

@@ -17,8 +17,7 @@ export const OG = {
 
 export const OG_SIZE = { width: 1200, height: 630 };
 
-const FACE_SHEET = { file: "faces.png", columns: 6, width: 96, height: 96, rows: 1 };
-const ORNAMENT_SHEET = { file: "ornaments.png", columns: 6, width: 84, height: 100.17, rows: 6 };
+const FINAL_CACHE = "public, max-age=0, s-maxage=31536000";
 
 const asset = (file: string) => readFile(join(process.cwd(), "assets/share", file));
 
@@ -27,48 +26,21 @@ async function dataUrl(file: string): Promise<string> {
   return `data:image/${type};base64,${(await asset(file)).toString("base64")}`;
 }
 
-/** The two sprite sheets, for cards that show players and tokens. */
-export async function loadSheets() {
-  const [faces, ornaments] = await Promise.all([
-    dataUrl(FACE_SHEET.file),
-    dataUrl(ORNAMENT_SHEET.file),
-  ]);
-  return { faces, ornaments };
-}
+/** A player's face by seat, and a token's ornament by its place in the catalog. */
+export const loadFace = (seat: number) => dataUrl(`faces/${seat}.png`);
+export const loadOrnament = (token: number) => dataUrl(`ornaments/${token}.png`);
 
-interface SpriteProps {
-  source: string;
-  index: number;
-  /** Width on the card in pixels. */
-  size: number;
+interface ShareCardOptions {
+  /** For a picture that can never change: the site's edge keeps it until the next deploy. */
+  final?: boolean;
 }
-
-function sprite(sheet: typeof FACE_SHEET, { source, index, size }: SpriteProps) {
-  const scale = size / sheet.width;
-  const height = sheet.height * scale;
-  return (
-    <div style={{ display: "flex", position: "relative", width: size, height, overflow: "hidden" }}>
-      {/* eslint-disable-next-line @next/next/no-img-element -- drawn by the image renderer. */}
-      <img
-        alt=""
-        src={source}
-        width={size * sheet.columns}
-        height={height * sheet.rows}
-        style={{
-          position: "absolute",
-          left: -(index % sheet.columns) * size,
-          top: -Math.floor(index / sheet.columns) * height,
-        }}
-      />
-    </div>
-  );
-}
-
-export const OgFace = (props: SpriteProps) => sprite(FACE_SHEET, props);
-export const OgOrnament = (props: SpriteProps) => sprite(ORNAMENT_SHEET, props);
 
 /** A share image: a scene from the game, the wordmark and the content on top. */
-export async function shareCard(scene: "title" | "dawn", content: ReactNode) {
+export async function shareCard(
+  scene: "title" | "dawn",
+  content: ReactNode,
+  { final = false }: ShareCardOptions = {},
+) {
   const [background, display, text] = await Promise.all([
     dataUrl(`${scene}.jpg`),
     asset("mona-display.ttf"),
@@ -111,6 +83,7 @@ export async function shareCard(scene: "title" | "dawn", content: ReactNode) {
     </div>,
     {
       ...OG_SIZE,
+      headers: final ? { "Cache-Control": FINAL_CACHE } : undefined,
       fonts: [
         { name: "Mona", data: display, weight: 800, style: "normal" },
         { name: "Mona", data: text, weight: 600, style: "normal" },

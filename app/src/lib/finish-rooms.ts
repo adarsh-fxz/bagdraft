@@ -47,13 +47,25 @@ async function finish(id: bigint, config: ConfigAccount, payer: Keypair): Promis
   }
 }
 
-/**
- * Moves on recent rooms that every player left, up to the payout. There is no server to do
- * it, so the next player to open a room does, in the background and for a network fee.
- */
-export async function finishLeftRooms(payer: Keypair): Promise<void> {
+async function finishAll(payer: Keypair): Promise<void> {
   const [rooms, config] = await Promise.all([fetchRecentRooms(), client.fetchConfig()]);
   for (const { id, state } of rooms) {
     if (state !== "settled") await finish(id, config, payer);
   }
+}
+
+let running: Promise<void> | null = null;
+
+/**
+ * Moves on recent rooms that every player left, up to the payout. There is no server to do
+ * it, so whoever opens a room or has just been paid out does, in the background and for a
+ * network fee. A failure is left to the next player.
+ */
+export function finishLeftRooms(payer: Keypair): Promise<void> {
+  running ??= finishAll(payer)
+    .catch(() => undefined)
+    .finally(() => {
+      running = null;
+    });
+  return running;
 }

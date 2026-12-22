@@ -1,7 +1,19 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { MEDLEY, MEDLEY_SECONDS, carolAt } from "../src/audio/carols";
-import { LANES, START, laneOf, raceScaleFor, tickLabel, tickStep } from "../src/scene/track";
+import { EMPTY_SCENE, type SceneModel } from "../src/scene/model";
+import { TRACK_SPEED } from "../src/scene/physics/sled";
+import { stepRace } from "../src/scene/simulate";
+import {
+  LANES,
+  SLED_NOSE,
+  START,
+  laneOf,
+  raceScaleFor,
+  tickLabel,
+  tickStep,
+} from "../src/scene/track";
+import { newWorld } from "../src/scene/world";
 
 describe("race track", () => {
   it("gives the viewer the front lane and every rival one of their own", () => {
@@ -36,6 +48,60 @@ describe("race track", () => {
     expect(tickLabel(-0.5, 0.5)).toBe("−0.5%");
     expect(tickLabel(2, 1)).toBe("+2%");
   });
+});
+
+describe("the finish line", () => {
+  const STEP = 1 / 120;
+  const RACE_SECONDS = 10;
+  const NAMES = ["You", "Bot 1", "Bot 2", "Bot 3", "Bot 4", "Bot 5"];
+
+  beforeEach(() => void vi.useFakeTimers({ now: 1_000_000_000 }));
+  afterEach(() => void vi.useRealTimers());
+
+  /** Runs a race whose lead keeps changing, and records every step near its end. */
+  function race(orientation: "landscape" | "portrait", spread: number) {
+    const world = newWorld();
+    const model: SceneModel = {
+      ...EMPTY_SCENE,
+      phase: "race",
+      names: NAMES,
+      endsAt: Date.now() / 1000 + RACE_SECONDS,
+    };
+    const records: { time: number; line: number | null; camera: number; noses: number[] }[] = [];
+    for (let time = 0; time < RACE_SECONDS + 6; time += STEP) {
+      const sway = Math.sin(time * 1.7) * spread * 0.15;
+      const totals = [spread + sway, spread - sway, 0.1 * spread, 0, -0.3 * spread, -0.6 * spread];
+      stepRace(world, { ...model, totals }, orientation, STEP, vi.fn(), vi.fn());
+      vi.advanceTimersByTime(STEP * 1000);
+      records.push({
+        time,
+        line: world.finishLine,
+        camera: world.camera,
+        noses: world.sleds.map((sled) => world.camera + sled.x! + SLED_NOSE),
+      });
+    }
+    return { world, records };
+  }
+
+  for (const orientation of ["landscape", "portrait"] as const) {
+    for (const spread of [0.05, 0.4, 6]) {
+      it(`stays on the snow and is crossed at the bell (${orientation}, ${spread}%)`, () => {
+        const { world, records } = race(orientation, spread);
+        const laid = records.filter(({ line }) => line !== null);
+        // It is one place on the ground from the moment it is laid, whatever the sleds do.
+        expect(new Set(laid.map(({ line }) => line)).size).toBe(1);
+        const line = laid[0]!.line!;
+        // It is laid out of sight, far ahead of the camera.
+        expect(line - laid[0]!.camera).toBeGreaterThan(2.5 * TRACK_SPEED);
+
+        const crossed = records.find(({ noses }) => Math.max(...noses) >= line)!;
+        expect(Math.abs(crossed.time - RACE_SECONDS)).toBeLessThan(0.35);
+        // Everyone gets across before the field has stopped.
+        expect(world.groundSpeed).toBe(0);
+        for (const nose of records.at(-1)!.noses) expect(nose).toBeGreaterThan(line);
+      });
+    }
+  }
 });
 
 describe("race music", () => {

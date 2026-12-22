@@ -16,7 +16,16 @@ import { movingBall, stepBag } from "./physics/bag";
 import { choose, stepGift } from "./physics/gift";
 import { fly, gust, launch, shakeNeighbours, swing } from "./physics/ornament";
 import { TRACK_SPEED, stepSled } from "./physics/sled";
-import { START, laneOf, raceScaleFor, seatLane } from "./track";
+import {
+  COAST_BRAKING,
+  FINISH_LAID_SECONDS,
+  SLED_NOSE,
+  START,
+  laneOf,
+  raceScaleFor,
+  seatLane,
+  secondsLeft,
+} from "./track";
 import type { FlyingOrnament, World } from "./world";
 import { settle } from "./world";
 
@@ -145,7 +154,34 @@ export function throwSnowball(
   return true;
 }
 
-function stepRace(
+/**
+ * Lays the finish line on the snow shortly before the bell, where the leading sled will be
+ * when it rings. From there on the line moves only with the ground. Once a sled has crossed
+ * it, the field coasts to a stop. Returns how hard it is braking.
+ */
+function stepFinish(world: World, endsAt: number | null, dt: number): number {
+  const racing = world.groundSpeed === TRACK_SPEED;
+  if (racing) {
+    const nose = Math.max(...world.sleds.map((sled) => sled.x ?? -Infinity)) + SLED_NOSE;
+    const front = world.camera + nose;
+    if (world.finishLine === null) {
+      const seconds = secondsLeft(endsAt);
+      if (seconds > FINISH_LAID_SECONDS || front === -Infinity) return 0;
+      world.finishLine = front + TRACK_SPEED * seconds;
+    }
+    if (front < world.finishLine) return 0;
+  }
+  if (world.groundSpeed === 0) return 0;
+  world.groundSpeed = Math.max(0, world.groundSpeed - COAST_BRAKING * dt);
+  return COAST_BRAKING;
+}
+
+/** Takes the finish line up again, unless the sleds have reached it. */
+export function clearFinish(world: World): void {
+  if (world.groundSpeed === TRACK_SPEED) world.finishLine = null;
+}
+
+export function stepRace(
   world: World,
   model: SceneModel,
   orientation: Orientation,
@@ -153,20 +189,25 @@ function stepRace(
   onHit: (from: number, to: number) => void,
   onImpact: (speed: number) => void,
 ): void {
-  world.camera += TRACK_SPEED * dt;
+  world.camera += world.groundSpeed * dt;
+  const braking = stepFinish(world, model.endsAt, dt);
+  const parked = world.groundSpeed === 0;
+  const roughness = world.groundSpeed / TRACK_SPEED;
   const scale = raceScaleFor(model.totals, orientation);
   world.raceScale =
     world.raceScale === null ? scale : world.raceScale + (scale - world.raceScale) * 0.015;
 
   model.names.forEach((_, seat) => {
     const sled = world.sleds[seat]!;
-    const target = START[orientation] + world.raceScale! * (model.totals[seat] ?? 0);
+    const place = START[orientation] + world.raceScale! * (model.totals[seat] ?? 0);
+    const target = parked ? (sled.x ?? place) : place;
     const laneIndex = laneOf(seat, model.me);
     stepSled(sled, target, world.camera, laneIndex, dt);
 
     // Inside a moving bag ornaments feel the sled's acceleration and the rough snow.
     const pixels = 660 / 17.4;
-    const push = -sled.acceleration * pixels * 0.55 + (Math.random() - 0.5) * 60;
+    const acceleration = sled.acceleration - braking;
+    const push = -acceleration * pixels * 0.55 + (Math.random() - 0.5) * 60 * roughness;
     stepBag(world.bags[seat]!, dt, GRAVITY * 0.62 * pixels, push, onImpact);
     raisePowder(world, model, seat, orientation, dt);
   });
@@ -190,7 +231,7 @@ function raisePowder(
   dt: number,
 ): void {
   const sled = world.sleds[seat]!;
-  const speed = (TRACK_SPEED + sled.speed) / TRACK_SPEED;
+  const speed = (world.groundSpeed + sled.speed) / TRACK_SPEED;
   if (Math.random() >= dt * 34 * speed || world.puffs.length >= MAX_PUFFS) return;
   const { cx, y, scale, size } = seatLane(seat, model.me, orientation);
   const runners = [
@@ -203,7 +244,7 @@ function raisePowder(
       y: y - 0.2,
       vx: (4 + Math.random() * 9) * size,
       vy: -(5 + Math.random() * 13 * lift) * size,
-      drift: TRACK_SPEED * 0.55 * scale,
+      drift: world.groundSpeed * 0.55 * scale,
       gravity: 92 * size,
       elapsed: 0,
       duration: 0.3 + Math.random() * 0.35,

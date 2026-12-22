@@ -1,3 +1,5 @@
+import { chainNow } from "@/lib/clock";
+
 import type { Orientation } from "./layout";
 import { TRACK_SPEED } from "./physics/sled";
 
@@ -83,5 +85,15 @@ export function tickLabel(value: number, step: number): string {
   return `${sign}${Math.abs(value).toFixed(decimals)}%`;
 }
 
-/** Track units from the leader to the finish line with `seconds` left. */
-export const finishDistance = (seconds: number) => 9 + TRACK_SPEED * seconds;
+/** From a racing sled's centre to the front of its runners, in track units. */
+export const SLED_NOSE = 7.5;
+/** The finish line is laid on the snow this long before the bell, still out of view. */
+export const FINISH_LAID_SECONDS = 4;
+/** After the finish the field coasts this far: enough for the last sled to cross as well. */
+const COAST_DISTANCE = 78;
+/** Slows the ground from racing speed to a stop over that distance. */
+export const COAST_BRAKING = TRACK_SPEED ** 2 / (2 * COAST_DISTANCE);
+
+/** Seconds until the race ends, on the chain's clock. */
+export const secondsLeft = (endsAt: number | null) =>
+  endsAt === null ? Infinity : Math.max(0, endsAt - chainNow());

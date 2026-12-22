@@ -16,6 +16,8 @@ import { useDelayed } from "@/hooks/use-delayed";
 import { usePrices } from "@/hooks/use-prices";
 import { useRoom } from "@/hooks/use-room";
 import { useRoomDriver } from "@/hooks/use-room-driver";
+import { useShownRoom } from "@/hooks/use-shown-room";
+import { finishLeftRooms } from "@/lib/finish-rooms";
 import { usd } from "@/lib/format";
 import { finalRanking, racingTotals, viewRoom } from "@/lib/game";
 import type { Days } from "@/lib/market";
@@ -58,7 +60,8 @@ const roomsLink = (label: string) => (
 
 /** One room from the first seat to the payout, on one scene that never unmounts. */
 export function RoomScreen({ id, days: daysFromServer }: RoomScreenProps) {
-  const { room, error } = useRoom(useMemo(() => BigInt(id), [id]));
+  const { room: latest, error } = useRoom(useMemo(() => BigInt(id), [id]));
+  const room = useShownRoom(latest);
   const config = useConfig();
   const player = useWallet((state) => state.player);
   const load = useWallet((state) => state.load);
@@ -66,12 +69,14 @@ export function RoomScreen({ id, days: daysFromServer }: RoomScreenProps) {
   const scene = useRef<SceneHandle>(null);
 
   useEffect(load, [load]);
-  useRoomDriver(room, config, player?.signer ?? null);
+  useRoomDriver(latest, config, player?.signer ?? null);
 
   const viewer = player?.authority ?? null;
   const game = useMemo(() => room && viewRoom(room, viewer), [room, viewer]);
+  const latestGame = useMemo(() => latest && viewRoom(latest, viewer), [latest, viewer]);
   const live = game?.state === "live";
-  const prices = usePrices(game?.pack ?? null, live || game?.state === "drafting");
+  const racing = latestGame?.state === "live";
+  const prices = usePrices(game?.pack ?? null, racing || game?.state === "drafting");
   const totals = useMemo(
     () => (room && live && prices.length > 0 ? racingTotals(room.account, prices) : null),
     [room, live, prices],
@@ -101,8 +106,14 @@ export function RoomScreen({ id, days: daysFromServer }: RoomScreenProps) {
     [game, focus, captain.slot, wrapping, totals, room, finished],
   );
 
-  useRoomSounds(game);
-  useRaceMusic(live ? game.liveAt : null);
+  useRoomSounds(latestGame);
+  useRaceMusic(racing ? latestGame.liveAt : null);
+
+  const paidOut = latestGame?.state === "settled" && latestGame.me !== null;
+  useEffect(() => {
+    if (paidOut && player) void finishLeftRooms(player.signer);
+  }, [paidOut, player]);
+
   const throwSnowball = useCallback((seat: number) => scene.current?.toss(seat), []);
 
   const holdsSeat = game !== null && game.me !== null && !finished && game.state !== "cancelled";

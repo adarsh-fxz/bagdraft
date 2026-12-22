@@ -1,15 +1,13 @@
-import { chainNow } from "@/lib/clock";
-
 import {
   LANES,
   RACE_SLED_SCALE,
   START,
   TRACK_VIEW,
   depthScale,
-  finishDistance,
   laneAt,
   laneOf,
   seatLane,
+  secondsLeft,
   tickLabel,
   tickStep,
   trackY,
@@ -81,11 +79,12 @@ function paintDawn({ ctx, view }: Frame, secondsLeft: number): void {
   const day = Math.max(0, 1 - secondsLeft / DAWN_SECONDS);
   if (day === 0) return;
   const top = trackY(0, view.orientation);
-  const height = 60 * TRACK_VIEW[view.orientation].stretch;
+  const height = TILE.height * TRACK_VIEW[view.orientation].stretch;
   lit(ctx, () => {
     const glow = ctx.createLinearGradient(0, top, 0, top + height);
     glow.addColorStop(0, `rgb(255 150 80 / ${0.26 * day})`);
-    glow.addColorStop(1, `rgb(120 90 70 / ${0.16 * day})`);
+    glow.addColorStop(0.6, `rgb(120 90 70 / ${0.16 * day})`);
+    glow.addColorStop(1, "rgb(120 90 70 / 0)");
     ctx.fillStyle = glow;
     ctx.fillRect(view.left, top, view.right - view.left, height);
   });
@@ -121,7 +120,7 @@ interface Mark {
 }
 
 /** The start line and a % mark at every round step, drawn on the snow. */
-function paintMarks({ ctx, view, world, model }: Frame): { y: number; marks: Mark[] } {
+function paintMarks({ ctx, view, world }: Frame): { y: number; marks: Mark[] } {
   const { portrait, orientation } = view;
   const { cx, zoom } = TRACK_VIEW[orientation];
   const far = laneAt(LANES - 1, orientation);
@@ -147,48 +146,34 @@ function paintMarks({ ctx, view, world, model }: Frame): { y: number; marks: Mar
     ctx.stroke();
     marks.push({ x, label: start ? "Start" : tickLabel(index * step, step), start });
   }
-  paintFinish(ctx, { cx, top, bottom, topScale, bottomScale }, finishX(world, model.endsAt));
   return { y: top, marks };
 }
 
-const secondsLeft = (endsAt: number | null) =>
-  endsAt === null ? Infinity : Math.max(0, endsAt - chainNow());
+/** Heights on the track image between which the finish line lies, and its squares. */
+const FINISH = { from: 21.4, to: 82.6, rows: 26, columns: 2, square: 2.2 };
 
-function finishX(world: Frame["world"], endsAt: number | null): number {
-  const leader = Math.max(...world.sleds.map((sled) => sled.x ?? -Infinity));
-  return leader + finishDistance(secondsLeft(endsAt));
-}
+/** The chequered line across all lanes. It is part of the ground, like the snow around it. */
+function paintFinish({ ctx, view, world }: Frame): void {
+  if (world.finishLine === null) return;
+  const { orientation } = view;
+  const { cx, zoom } = TRACK_VIEW[orientation];
+  const position = world.finishLine - world.camera;
+  if (cx + position * depthScale(FINISH.from) * zoom > view.right) return;
 
-interface Band {
-  cx: number;
-  top: number;
-  bottom: number;
-  topScale: number;
-  bottomScale: number;
-}
-
-const CHECKER = { rows: 26, columns: 2, width: 2.2 };
-
-/** A chequered band across all lanes, sliding in for the last second or so. */
-function paintFinish(ctx: CanvasRenderingContext2D, band: Band, position: number): void {
-  if (position > 80) return;
-  const at = (x: number, t: number) =>
-    [
-      band.cx + x * (band.topScale + (band.bottomScale - band.topScale) * t),
-      band.top + (band.bottom - band.top) * t,
-    ] as const;
-  for (let row = 0; row < CHECKER.rows; row++) {
-    const from = row / CHECKER.rows;
-    const to = (row + 1) / CHECKER.rows;
-    for (let column = 0; column < CHECKER.columns; column++) {
-      const left = position + column * CHECKER.width;
-      const right = left + CHECKER.width;
+  const corner = (x: number, y: number) =>
+    [cx + x * depthScale(y) * zoom, trackY(y, orientation)] as const;
+  const height = (FINISH.to - FINISH.from) / FINISH.rows;
+  for (let row = 0; row < FINISH.rows; row++) {
+    const top = FINISH.from + row * height;
+    for (let column = 0; column < FINISH.columns; column++) {
+      const left = position + column * FINISH.square;
+      const right = left + FINISH.square;
       ctx.fillStyle = (row + column) % 2 ? "rgb(20 28 40 / 0.92)" : "rgb(250 250 250 / 0.95)";
       ctx.beginPath();
-      ctx.moveTo(...at(left, from));
-      ctx.lineTo(...at(right, from));
-      ctx.lineTo(...at(right, to));
-      ctx.lineTo(...at(left, to));
+      ctx.moveTo(...corner(left, top));
+      ctx.lineTo(...corner(right, top));
+      ctx.lineTo(...corner(right, top + height));
+      ctx.lineTo(...corner(left, top + height));
       ctx.fill();
     }
   }
@@ -316,6 +301,7 @@ export function paintRace(frame: Frame): void {
     ctx.fillRect(view.left, top, view.right - view.left, view.bottom - top);
   }
   const { y, marks } = paintMarks(frame);
+  paintFinish(frame);
 
   // Far lanes first, so near sleds pass in front.
   const seats = model.names

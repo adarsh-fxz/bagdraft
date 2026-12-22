@@ -30,7 +30,7 @@ export function useOpenRoom() {
           setLeaving(true);
           router.push(`/room/${id}`);
           const { player } = useWallet.getState();
-          if (player) finishLeftRooms(player.signer).catch(() => undefined);
+          if (player) void finishLeftRooms(player.signer);
         },
         "The room did not open. Try again.",
       ),

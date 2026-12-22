@@ -8,6 +8,7 @@ import {
   arrive,
   captainIndex,
   chooseGift,
+  clearFinish,
   dropWinnings,
   isBusy,
   step,
@@ -161,6 +162,7 @@ export class Stage {
     // Ornaments still in the air belong in their bags by now.
     for (const flight of world.flying) settle(world, flight.slot, flight.seat, flight.index);
     world.flying = [];
+    clearFinish(world);
   }
 
   private snowball(from: number, to: number): void {
@@ -223,6 +225,8 @@ export class Stage {
   private readonly wake = (): void => {
     if (this.frame || this.options.still || this.asleep) return;
     this.lastTick = 0;
+    // The ground stood still while the tab was hidden, but the race clock did not.
+    clearFinish(this.world);
     this.frame = requestAnimationFrame(this.tick);
   };
 

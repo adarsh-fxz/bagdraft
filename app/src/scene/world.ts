@@ -1,7 +1,7 @@
 import { type Bag, newBag, restingBall } from "./physics/bag";
 import { type Gift, newGift } from "./physics/gift";
 import type { Flight, Pendulum } from "./physics/ornament";
-import { type Sled, newSled } from "./physics/sled";
+import { type Sled, TRACK_SPEED, newSled } from "./physics/sled";
 
 /** A picked ornament on its way to a bag. */
 export interface FlyingOrnament extends Flight {
@@ -58,6 +58,10 @@ export interface World {
   gifts: Gift[];
   sleds: Sled[];
   camera: number;
+  /** How fast the ground passes under the camera, in track units per second. */
+  groundSpeed: number;
+  /** Where the finish line lies on the ground; null until the race is nearly over. */
+  finishLine: number | null;
   /** Track units per percent of return; follows the spread of the field. */
   raceScale: number | null;
   snowballs: Snowball[];
@@ -97,6 +101,8 @@ export function newWorld(): World {
     gifts: Array.from({ length: 3 }, newGift),
     sleds: Array.from({ length: SEATS }, newSled),
     camera: 31,
+    groundSpeed: TRACK_SPEED,
+    finishLine: null,
     raceScale: null,
     snowballs: [],
     puffs: [],

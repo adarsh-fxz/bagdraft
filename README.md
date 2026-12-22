@@ -92,7 +92,7 @@ flowchart LR
 The room driver in the app sends each permissionless step (`start_room`, `deal`, `start_draft`,
 `finalize`, `settle`, `abort_room`, `refund`) from whichever player's browser gets there first.
 There is no game server. A room that everyone left early is not stuck either: the next player who
-opens a room moves it on to its payout in the background.
+opens a room or finishes a race moves it on to its payout in the background.
 
 ## How MagicBlock is used
 
@@ -128,6 +128,11 @@ an auth token, so they are listed by signature.
 | Unseal, commit and undelegate      | TEE    | `2cvAcKNN7Gsei8J5hAiWW1FEk5L912wNLtQhFBgfJM9rxWEDw9XdC84NZXGTyn5ir5c4ridjQ4y79nf868K5GvRC`                                                          |
 | Room and seals return to Solana    | Solana | [jEyWAhjo…](https://explorer.solana.com/tx/jEyWAhjohoCdnNTrNP3uZTyosGe81JwK6Gjzvmav4xk7R8tdHNC9dyeshFUAF4pKfs6DaoHDPCD3LJu6APxQ2Uz?cluster=devnet)  |
 | Pay winner, runner-up and house    | Solana | [2phLAf6P…](https://explorer.solana.com/tx/2phLAf6PTBvUDST8piGsD11dPsM8w9e5dTUSUGZzi9RfBybnQhAkpKAL5ubCVU1nuAD8nFaxthwVs4fmDEe19pX7?cluster=devnet) |
+
+Since then a room opened with **Play now** does the first three steps in one transaction, for
+example [room 30](https://explorer.solana.com/tx/4xSfEEPAFb7KPgCoH3gQDMcCMfQ4KcTwB1cAk5bdCEsmbhee8sMy23kWtu2UW4gBet7rAgouxANotNAYWdunCY63?cluster=devnet),
+which was [paid out](https://explorer.solana.com/tx/5yV2AzS3nEeh47f7gVbfrr99b3YG2cQC4fiE5B93DEfA9fS3UuaFakxHFBFKj1f87PsVSj7EJZGrVniTtR9qv8Uf?cluster=devnet)
+seconds after its race ended.
 
 Room 11 was played the same way from a linked wallet. The wallet signed three transactions: the
 [1-hour session](https://explorer.solana.com/tx/66Dpbr7ejMretnsmpzAN1p3dCBJs85VRQA5YDXgnwg4ufrwid3cjfCwKfhNSs6jqrQWuAipAMU3Fb73pwx9QpXdg?cluster=devnet),

@@ -1,0 +1,143 @@
+"use client";
+
+import { type RoomSnapshot, catalogToken, payouts, toBigInt } from "@bagdraft/sdk";
+
+import { Button } from "@/components/ui/button";
+import { Face, Ornament } from "@/components/ui/sprites";
+import { useCopy } from "@/hooks/use-copy";
+import { useOpenRoom } from "@/hooks/use-open-room";
+import { explorerAccount } from "@/lib/chain";
+import { ordinal, pct, trend, usd } from "@/lib/format";
+import { type Game, type GameSeat, finalRanking } from "@/lib/game";
+
+interface ResultScreenProps {
+  room: RoomSnapshot;
+  game: Game;
+  pack: readonly number[];
+}
+
+const hex = (bytes: readonly number[]) =>
+  bytes.map((byte) => byte.toString(16).padStart(2, "0")).join("");
+
+const wins = (seat: GameSeat, amount: string) =>
+  seat.mine ? `You win ${amount}` : `${seat.name} wins ${amount}`;
+
+/** The winner, everyone's unwrapped captain, and what each place was paid. */
+export function ResultScreen({ room, game, pack }: ResultScreenProps) {
+  const { account } = room;
+  const { playNow, opening, error } = useOpenRoom();
+  const { copied, copy } = useCopy();
+  const split = payouts(account);
+  const order = finalRanking(account);
+  const winner = game.seats[order[0]!]!;
+  const prizes = [usd(split.winner), usd(split.runnerUp)];
+  const settled = game.state === "settled";
+
+  const share = () => {
+    const who = winner.mine ? "My bag won" : `${winner.name} won`;
+    const text = `${who} room ${game.id} on BAGDRAFT, a fantasy draft of real tokens on Solana.`;
+    return copy(`${text} ${window.location.href}`);
+  };
+
+  return (
+    <section className="absolute top-27 right-15 w-145 rounded-2xl bg-board p-8 pb-6 shadow-panel portrait:inset-x-3 portrait:top-115 portrait:w-auto portrait:p-4 portrait:pb-3">
+      <h1 className="font-display text-5xl font-extrabold portrait:text-2xl">
+        {wins(winner, prizes[0]!)}
+      </h1>
+      <p className="mt-2.5 mb-4 text-lg text-mute portrait:mt-1 portrait:mb-2 portrait:text-sm">
+        {game.me !== null && !winner.mine && `You came ${ordinal(order.indexOf(game.me) + 1)}. `}
+        Captains are unwrapped, and count double.
+      </p>
+
+      <ol>
+        {order.map((index, place) => {
+          const seat = game.seats[index]!;
+          const score = Number(toBigInt(account.scores[index]!));
+          return (
+            <li
+              key={index}
+              className={`flex h-15 items-center gap-3.5 border-t border-line text-lg font-semibold portrait:h-8.5 portrait:gap-1.75 portrait:text-sm ${
+                seat.mine ? "text-gold" : ""
+              }`}
+            >
+              <span className="tabular w-4.5 text-mute portrait:w-2.5">{place + 1}</span>
+              <Face seat={index} size={10} className="portrait:size-6.5!" />
+              <span className="whitespace-nowrap">{seat.name}</span>
+              <ul className="ml-auto flex items-center gap-1.5 portrait:gap-0.5">
+                {seat.slots.map((slot) => {
+                  const captain = slot === seat.captain;
+                  const { symbol } = catalogToken(pack[slot]!);
+                  return (
+                    <li key={slot} title={symbol} className="relative">
+                      <span className="sr-only">
+                        {symbol}
+                        {captain && ", captain"}
+                      </span>
+                      <Ornament
+                        token={pack[slot]!}
+                        size={8.5}
+                        className="portrait:[--size:calc(var(--spacing)*5.75)]!"
+                      />
+                      {captain && (
+                        <span
+                          aria-hidden
+                          className="absolute -right-1 -bottom-0.5 rounded-full bg-gold px-1.25 text-[max(9px,calc(var(--u)*1.15))] leading-normal font-extrabold text-ink portrait:px-0.75"
+                        >
+                          ×2
+                        </span>
+                      )}
+                    </li>
+                  );
+                })}
+              </ul>
+              <span className={`tabular w-21 text-right font-bold portrait:w-14 ${trend(score)}`}>
+                {pct(score)}
+              </span>
+              <span className="tabular w-12 text-right font-extrabold text-gold portrait:w-7.5">
+                {prizes[place] ?? ""}
+              </span>
+            </li>
+          );
+        })}
+      </ol>
+
+      <div className="mt-5 flex gap-3 portrait:mt-2 portrait:gap-2">
+        <Button
+          onClick={playNow}
+          disabled={opening}
+          className="portrait:h-11.5 portrait:flex-1 portrait:px-2 portrait:text-base"
+        >
+          {opening ? "Opening your room…" : "Play again"}
+        </Button>
+        <Button
+          variant="raised"
+          onClick={share}
+          className="portrait:h-11.5 portrait:flex-1 portrait:px-2 portrait:text-base"
+        >
+          {copied ? "Copied" : "Share result"}
+        </Button>
+      </div>
+      {error && (
+        <p role="alert" className="mt-3 text-sm text-loss">
+          {error}
+        </p>
+      )}
+
+      <p aria-live="polite" className="mt-4 text-sm text-mute portrait:mt-2 portrait:text-xs">
+        {settled ? "Paid out on Solana." : "Paying out on Solana…"}{" "}
+        <span className="portrait:hidden">
+          Random deal{" "}
+          <span className="tabular text-chalk">{hex(account.randomness).slice(0, 12)}…</span>{" "}
+        </span>
+        <a
+          href={explorerAccount(room.address)}
+          target="_blank"
+          rel="noreferrer"
+          className="text-chalk underline underline-offset-4"
+        >
+          Check this room
+        </a>
+      </p>
+    </section>
+  );
+}

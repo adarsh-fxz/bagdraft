@@ -1,0 +1,211 @@
+"use client";
+
+import { SEATS } from "@bagdraft/sdk";
+import Link from "next/link";
+import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react";
+
+import { useRaceMusic } from "@/audio/use-race-music";
+import { Headline } from "@/components/game/headline";
+import { MusicControl } from "@/components/game/music-control";
+import { TopBar } from "@/components/game/top-bar";
+import { buttonStyle } from "@/components/ui/button";
+import { useConfig } from "@/hooks/use-config";
+import { useDays } from "@/hooks/use-days";
+import { useDelayed } from "@/hooks/use-delayed";
+import { usePrices } from "@/hooks/use-prices";
+import { useRoom } from "@/hooks/use-room";
+import { useRoomDriver } from "@/hooks/use-room-driver";
+import { usd } from "@/lib/format";
+import { finalRanking, racingTotals, viewRoom } from "@/lib/game";
+import type { Days } from "@/lib/market";
+import { useWallet } from "@/lib/wallet";
+import { Scene, type SceneHandle } from "@/scene/scene";
+
+import { CaptainScreen } from "./captain-screen";
+import { DraftScreen } from "./draft-screen";
+import { LobbyPanel } from "./lobby-panel";
+import { RaceScreen } from "./race-screen";
+import { ResultScreen } from "./result-screen";
+import { sceneModel } from "./scene-model";
+import { SledNames } from "./sled-names";
+import { useCaptain } from "./use-captain";
+import { useRoomSounds } from "./use-room-sounds";
+
+/** The last ornament needs this long to land in its bag. */
+const LANDING_MS = 1_100;
+
+const GETTING_READY: Partial<Record<string, string>> = {
+  open: "Locking the seats…",
+  starting: "Decorating the tree…",
+  dealing: "Dealing the tokens…",
+  dealt: "Starting the clock…",
+};
+
+interface RoomScreenProps {
+  id: string;
+  /** The past day of every token, if the server could fetch it. */
+  days: Promise<Days | null>;
+}
+
+/** One room from the first seat to the payout, on one scene that never unmounts. */
+export function RoomScreen({ id, days: daysFromServer }: RoomScreenProps) {
+  const { room, error } = useRoom(useMemo(() => BigInt(id), [id]));
+  const config = useConfig();
+  const player = useWallet((state) => state.player);
+  const load = useWallet((state) => state.load);
+  const days = useDays(daysFromServer);
+  const scene = useRef<SceneHandle>(null);
+
+  useEffect(load, [load]);
+  useRoomDriver(room, config, player?.signer ?? null);
+
+  const viewer = player?.authority ?? null;
+  const game = useMemo(() => room && viewRoom(room, viewer), [room, viewer]);
+  const live = game?.state === "live";
+  const prices = usePrices(game?.pack ?? null, live || game?.state === "drafting");
+  const totals = useMemo(
+    () => (room && live && prices.length > 0 ? racingTotals(room.account, prices) : null),
+    [room, live, prices],
+  );
+  const wrapping = useDelayed(game?.draftDone ?? false, LANDING_MS);
+  const [chosen, setChosen] = useState<number | null>(null);
+  const captain = useCaptain(game, player);
+
+  const focus = useMemo(() => {
+    if (game?.state !== "drafting" || !game.pack || game.draftDone) return null;
+    const taken = new Set(game.picks.map((pick) => pick.slot));
+    if (chosen !== null && !taken.has(chosen)) return chosen;
+    return game.pack.findIndex((_, slot) => !taken.has(slot));
+  }, [game, chosen]);
+
+  const finished = game?.state === "ended" || game?.state === "settled";
+  const model = useMemo(
+    () =>
+      sceneModel(game, {
+        focus,
+        captain: captain.slot,
+        wrapping,
+        totals: totals ?? [],
+        winner: room && finished ? finalRanking(room.account)[0]! : null,
+      }),
+    [game, focus, captain.slot, wrapping, totals, room, finished],
+  );
+
+  useRoomSounds(game);
+  useRaceMusic(live ? game.liveAt : null);
+  const throwSnowball = useCallback((seat: number) => scene.current?.toss(seat), []);
+
+  const holdsSeat = game !== null && game.me !== null && !finished && game.state !== "cancelled";
+
+  return (
+    <Scene model={model} ref={scene}>
+      <TopBar
+        crowded={live}
+        onLight={finished}
+        walletLocked={
+          holdsSeat ? "You hold a sled in this room. Switch wallets after the race." : null
+        }
+      >
+        {live && <MusicControl startedAt={game.liveAt} />}
+        {game && (
+          <span className="flex h-11 items-center gap-1.75 rounded-full bg-board px-4.5 text-base text-mute portrait:px-3.5 portrait:text-sm">
+            Pot <span className="tabular font-bold text-gold">{usd(game.pot)}</span>
+          </span>
+        )}
+      </TopBar>
+      <main className="scene-stage">{renderPhase()}</main>
+    </Scene>
+  );
+
+  function renderPhase(): ReactNode {
+    if (!room || !game) {
+      return error?.includes("does not exist") ? (
+        <Notice title={`Room ${id} does not exist`} action="See open rooms" />
+      ) : (
+        <Headline>Finding your room…</Headline>
+      );
+    }
+    const { pack } = game;
+
+    if (game.state === "cancelled") {
+      return (
+        <Notice title="This room was called off" action="Find another room">
+          Every buy-in goes back to its owner.
+        </Notice>
+      );
+    }
+    if (game.state === "live" && pack) {
+      return (
+        <RaceScreen
+          room={room}
+          game={game}
+          pack={pack}
+          prices={prices}
+          totals={totals}
+          captain={captain.slot}
+          onSnowball={throwSnowball}
+        />
+      );
+    }
+    if (finished && pack) return <ResultScreen room={room} game={game} pack={pack} />;
+    if (game.state === "drafting" && pack) {
+      if (!game.draftDone) {
+        return (
+          <>
+            <DraftScreen
+              room={room}
+              game={game}
+              pack={pack}
+              player={player}
+              prices={prices}
+              days={days}
+              focus={focus}
+              onFocus={setChosen}
+            />
+            <SledNames game={game} />
+          </>
+        );
+      }
+      if (wrapping && game.me !== null) {
+        return <CaptainScreen game={game} seat={game.me} pack={pack} captain={captain} />;
+      }
+      return (
+        <>
+          <Headline>
+            {game.me === null ? "Captains are being wrapped" : "Your bag is full"}
+          </Headline>
+          <SledNames game={game} />
+        </>
+      );
+    }
+    const waiting = game.state === "open" && game.seats.length < SEATS;
+    return (
+      <>
+        {waiting ? (
+          <LobbyPanel room={room} game={game} config={config} player={player} />
+        ) : (
+          <Headline>{GETTING_READY[game.state]}</Headline>
+        )}
+        <SledNames game={game} />
+      </>
+    );
+  }
+}
+
+interface NoticeProps {
+  title: string;
+  action: string;
+  children?: ReactNode;
+}
+
+function Notice({ title, action, children }: NoticeProps) {
+  return (
+    <section className="absolute top-75 left-1/2 w-120 -translate-x-1/2 rounded-2xl bg-board p-8 text-center shadow-panel portrait:top-60 portrait:w-85 portrait:p-6">
+      <h1 className="font-display text-3xl font-extrabold">{title}</h1>
+      {children && <p className="mt-3 text-lg text-mute portrait:text-base">{children}</p>}
+      <Link href="/play" className={`${buttonStyle()} mt-6`}>
+        {action}
+      </Link>
+    </section>
+  );
+}

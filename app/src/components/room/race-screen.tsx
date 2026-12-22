@@ -27,7 +27,7 @@ interface RaceScreenProps {
 function RaceClock({ endsAt }: { endsAt: number }) {
   const left = endsAt - useNow();
   return (
-    <div className="pointer-events-none! absolute top-4 left-130 flex -translate-x-1/2 items-baseline gap-3 portrait:top-17.5 portrait:left-4 portrait:translate-x-0 portrait:gap-2">
+    <div className="pointer-events-none! absolute top-4 left-130 mt-(--lift) flex -translate-x-1/2 items-baseline gap-3 portrait:top-17.5 portrait:left-4 portrait:translate-x-0 portrait:gap-2">
       {left > 0 ? (
         <>
           <span

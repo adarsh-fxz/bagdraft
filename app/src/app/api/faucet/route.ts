@@ -80,11 +80,13 @@ export async function POST(request: Request) {
     );
   }
 
+  // Taken before sending, so that a second request cannot slip in meanwhile.
+  lastGrant.set(player.toBase58(), now);
   try {
     const signature = await sendInstructions(baseConnection, instructions, [faucet]);
-    lastGrant.set(player.toBase58(), now);
     return NextResponse.json({ signature });
   } catch (cause) {
+    lastGrant.delete(player.toBase58());
     console.error("faucet", cause);
     return NextResponse.json(
       { error: "The faucet transaction failed. Try again." },

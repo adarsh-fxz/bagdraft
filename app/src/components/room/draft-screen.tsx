@@ -106,7 +106,7 @@ export function DraftScreen(props: DraftScreenProps) {
 
   return (
     <>
-      <p className="absolute top-5.75 left-52.5 h-11 text-sm leading-11! text-[#c5d3e1] portrait:hidden">
+      <p className="absolute top-5.75 left-52.5 mt-(--lift) h-11 text-sm leading-11! text-[#c5d3e1] portrait:hidden">
         Pick {pickNo + 1} of {PACK_SIZE}
       </p>
       <Headline countdown={myTurn && <Countdown endsAt={deadline} length={game.allowance} />}>

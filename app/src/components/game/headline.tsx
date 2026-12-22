@@ -16,7 +16,7 @@ interface HeadlineProps {
 /** What is happening right now, at the top centre of a game screen. */
 export function Headline({ children, note, countdown }: HeadlineProps) {
   return (
-    <div className="pointer-events-none! absolute inset-x-0 top-4 flex flex-col items-center gap-3 portrait:top-17 portrait:gap-2">
+    <div className="pointer-events-none! absolute inset-x-0 top-4 mt-(--lift) flex flex-col items-center gap-3 portrait:top-17 portrait:gap-2">
       <div className="flex items-center gap-3.5 portrait:gap-2.5">
         <h1
           aria-live="polite"
@@ -60,7 +60,7 @@ export function CountdownBar({ endsAt, length }: CountdownProps) {
   return (
     <div
       aria-hidden
-      className="pointer-events-none! absolute top-17.75 left-1/2 h-1.75 w-65 -translate-x-1/2 overflow-hidden rounded-full bg-[#06101a]/70 portrait:top-27.5 portrait:h-1.5 portrait:w-50"
+      className="pointer-events-none! absolute top-17.75 left-1/2 mt-(--lift) h-1.75 w-65 -translate-x-1/2 overflow-hidden rounded-full bg-[#06101a]/70 portrait:top-27.5 portrait:h-1.5 portrait:w-50"
     >
       <div
         className={`h-full origin-left rounded-full transition-transform duration-250 ease-linear ${

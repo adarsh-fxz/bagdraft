@@ -75,6 +75,8 @@
    */
   .scene {
     --u: min(100vw / 144, max(6.6px, 100svh / 90));
+    /* Lifts titles from the stage to the top edge of a window taller than the stage. */
+    --lift: min(0px, var(--u) * 90 - 100svh);
     --spacing: calc(var(--u) * 0.4);
     --text-xs: max(11px, calc(var(--u) * 1.25));
     --text-sm: max(11.5px, calc(var(--u) * 1.4));
@@ -168,6 +170,7 @@
   @variant portrait {
     .scene {
       --u: min(100vw / 39, max(7.8px, 100svh / 84.4));
+      --lift: min(0px, var(--u) * 84.4 - 100svh);
       height: max(100svh, calc(var(--u) * 84.4));
     }
 
@@ -204,29 +207,26 @@
   }
 
   /*
-   * The upright art is 62 units wide. In a wider window it keeps its size, so that it still
-   * lines up with the canvas, and fades into a blurred copy of itself on both sides.
+   * The upright art is 62 units wide. A wider window keeps it at that size, so that it still
+   * lines up with the canvas, and continues it with a mirror image on both sides.
    */
   @media (min-aspect-ratio: 62 / 84.4) and (max-aspect-ratio: 23 / 20) {
     .scene-plate:not([data-plate="dawn"]) {
-      background: none;
+      width: calc(var(--u) * 62);
 
       &::before,
       &::after {
         content: "";
         position: absolute;
-        inset: 0;
-        background:
-          var(--shade),
-          var(--art) center / 100% 100% no-repeat;
-      }
-      &::before {
-        inset: 0 calc(var(--u) * -4) calc(var(--u) * -4);
-        filter: blur(calc(var(--u) * 1.4));
+        inset-block: 0;
+        right: calc(100% - 1px);
+        width: 100%;
+        background: inherit;
+        transform: scaleX(-1);
       }
       &::after {
-        inset-inline: calc(50% - var(--u) * 31);
-        mask-image: linear-gradient(90deg, transparent, #000 16%, #000 84%, transparent);
+        right: auto;
+        left: calc(100% - 1px);
       }
     }
   }

@@ -7,6 +7,7 @@ import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } fro
 import { useRaceMusic } from "@/audio/use-race-music";
 import { Headline } from "@/components/game/headline";
 import { MusicControl } from "@/components/game/music-control";
+import { Notice } from "@/components/game/notice";
 import { TopBar } from "@/components/game/top-bar";
 import { buttonStyle } from "@/components/ui/button";
 import { useConfig } from "@/hooks/use-config";
@@ -33,6 +34,8 @@ import { useRoomSounds } from "./use-room-sounds";
 
 /** The last ornament needs this long to land in its bag. */
 const LANDING_MS = 1_100;
+/** A single failed read is normal and heals itself. */
+const OFFLINE_AFTER_MS = 5_000;
 
 const GETTING_READY: Partial<Record<string, string>> = {
   open: "Locking the seats…",
@@ -46,6 +49,12 @@ interface RoomScreenProps {
   /** The past day of every token, if the server could fetch it. */
   days: Promise<Days | null>;
 }
+
+const roomsLink = (label: string) => (
+  <Link href="/play" className={buttonStyle()}>
+    {label}
+  </Link>
+);
 
 /** One room from the first seat to the payout, on one scene that never unmounts. */
 export function RoomScreen({ id, days: daysFromServer }: RoomScreenProps) {
@@ -70,6 +79,7 @@ export function RoomScreen({ id, days: daysFromServer }: RoomScreenProps) {
   const wrapping = useDelayed(game?.draftDone ?? false, LANDING_MS);
   const [chosen, setChosen] = useState<number | null>(null);
   const captain = useCaptain(game, player);
+  const offline = useDelayed(room !== null && error !== null, OFFLINE_AFTER_MS);
 
   const focus = useMemo(() => {
     if (game?.state !== "drafting" || !game.pack || game.draftDone) return null;
@@ -113,23 +123,35 @@ export function RoomScreen({ id, days: daysFromServer }: RoomScreenProps) {
           </span>
         )}
       </TopBar>
-      <main className="scene-stage">{renderPhase()}</main>
+      <main className="scene-stage">
+        {renderPhase()}
+        {offline && (
+          <p
+            role="status"
+            className="absolute top-25 left-1/2 z-10 mt-(--lift) -translate-x-1/2 rounded-full bg-loss px-5 py-1.5 text-base font-bold whitespace-nowrap text-ink portrait:top-33"
+          >
+            Connection lost. Reconnecting…
+          </p>
+        )}
+      </main>
     </Scene>
   );
 
   function renderPhase(): ReactNode {
     if (!room || !game) {
       return error?.includes("does not exist") ? (
-        <Notice title={`Room ${id} does not exist`} action="See open rooms" />
+        <Notice title={`Room ${id} does not exist`} action={roomsLink("See open rooms")} />
       ) : (
-        <Headline>Finding your room…</Headline>
+        <Headline note={error && "Solana is not answering. Trying again…"}>
+          Finding your room…
+        </Headline>
       );
     }
     const { pack } = game;
 
     if (game.state === "cancelled") {
       return (
-        <Notice title="This room was called off" action="Find another room">
+        <Notice title="This room was called off" action={roomsLink("Find another room")}>
           Every buy-in goes back to its owner.
         </Notice>
       );
@@ -190,22 +212,4 @@ export function RoomScreen({ id, days: daysFromServer }: RoomScreenProps) {
       </>
     );
   }
-}
-
-interface NoticeProps {
-  title: string;
-  action: string;
-  children?: ReactNode;
-}
-
-function Notice({ title, action, children }: NoticeProps) {
-  return (
-    <section className="absolute top-75 left-1/2 w-120 -translate-x-1/2 rounded-2xl bg-board p-8 text-center shadow-panel portrait:top-60 portrait:w-85 portrait:p-6">
-      <h1 className="font-display text-3xl font-extrabold">{title}</h1>
-      {children && <p className="mt-3 text-lg text-mute portrait:text-base">{children}</p>}
-      <Link href="/play" className={`${buttonStyle()} mt-6`}>
-        {action}
-      </Link>
-    </section>
-  );
 }

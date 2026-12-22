@@ -41,6 +41,7 @@ export function useRoom(id: bigint) {
   const delegated = room?.delegated ?? false;
 
   const accept = useCallback((next: RoomSnapshot) => {
+    setError(null);
     const previous = latest.current;
     if (previous && progress(next) < progress(previous.room)) return;
     const seenAt = Date.now();
@@ -63,7 +64,6 @@ export function useRoom(id: bigint) {
         const snapshot = await client.fetchRoom(id);
         if (cancelled) return;
         accept(snapshot);
-        setError(null);
       } catch (cause) {
         if (!cancelled) setError(cause instanceof Error ? cause.message : String(cause));
       } finally {

@@ -120,7 +120,10 @@ export class Stage {
     // Nothing moves in a hidden tab, so whatever happens there is simply in place later.
     const instant = first || this.options.still || this.asleep;
 
-    if (model.pack && !previous.pack) world.dealtFor = instant ? DEAL_FINISHED : 0;
+    // Whoever arrives in the middle of a draft finds the tree already decorated.
+    if (model.pack && !previous.pack) {
+      world.dealtFor = instant || model.picks.length > 0 ? DEAL_FINISHED : 0;
+    }
 
     for (let seat = previous.names.length; seat < model.names.length; seat++) {
       if (!instant) arrive(world, seat, seat < 3);

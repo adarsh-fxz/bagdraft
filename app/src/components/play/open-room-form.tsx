@@ -5,12 +5,12 @@ import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { useOpenRoom } from "@/hooks/use-open-room";
 import { duration } from "@/lib/format";
-import { MATCH_LENGTHS, QUICK_MATCH_SECONDS } from "@/lib/rooms";
+import { MATCH_LENGTHS, ROOM_MATCH_SECONDS } from "@/lib/rooms";
 
 /** Opens a room for friends; its lobby has the invite link. */
 export function OpenRoomForm() {
   const { open, opening, notice, error } = useOpenRoom();
-  const [matchSeconds, setMatchSeconds] = useState<number>(QUICK_MATCH_SECONDS);
+  const [matchSeconds, setMatchSeconds] = useState<number>(ROOM_MATCH_SECONDS);
 
   return (
     <section className="rounded-2xl bg-board p-7 shadow-panel">

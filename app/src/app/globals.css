@@ -150,6 +150,8 @@
     background:
       var(--shade),
       var(--art) center bottom / cover no-repeat;
+    /* A window taller than the art sees its top edge, which melts into the scene's sky. */
+    mask-image: linear-gradient(transparent, #000 calc(var(--u) * 10));
   }
 
   .scene-plate[data-plate="title"] {

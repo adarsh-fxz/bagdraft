@@ -17,7 +17,7 @@ const STEPS = [
     body: "One of your three counts double. Nobody sees which until the race ends.",
   },
   {
-    title: "Race for two minutes",
+    title: "Race for one minute",
     body: `Your sled moves with the live prices of your bag. First place takes ${PRIZES.winner}, second takes ${PRIZES.runnerUp}.`,
   },
 ];

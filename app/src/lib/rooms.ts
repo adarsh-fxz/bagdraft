@@ -12,8 +12,11 @@ export const PRIZES = { winner: "$84", runnerUp: "$30" } as const;
 /** Race lengths a host can choose, in seconds. The program accepts one to ten minutes. */
 export const MATCH_LENGTHS = [60, 120, 300, 600] as const;
 
-/** The race that "Play now" starts, and the one selected for a new room. */
-export const QUICK_MATCH_SECONDS = 120;
+/** The race that "Play now" starts against bots. */
+export const QUICK_MATCH_SECONDS = 60;
+
+/** The length a new room starts with until its host picks another. */
+export const ROOM_MATCH_SECONDS = 120;
 
 const OPEN_ATTEMPTS = 3;
 

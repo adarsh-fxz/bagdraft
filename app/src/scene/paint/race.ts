@@ -131,7 +131,7 @@ function paintMarks({ ctx, view, world, model }: Frame): { y: number; marks: Mar
   const topScale = depthScale(24) * zoom;
   const bottomScale = depthScale(83) * zoom;
   const perPercent = world.raceScale ?? 1;
-  const step = tickStep(perPercent * zoom, portrait ? 5 : 11);
+  const step = tickStep(perPercent * zoom, portrait ? 7 : 11);
 
   const marks: Mark[] = [];
   for (let index = -10; index <= 30; index++) {

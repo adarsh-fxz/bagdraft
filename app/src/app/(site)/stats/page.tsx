@@ -1,4 +1,5 @@
 import { type RoomSnapshot, SEATS, isBot, payouts, roomState } from "@bagdraft/sdk";
+import type { Metadata } from "next";
 import Link from "next/link";
 
 import { client } from "@/lib/chain";
@@ -6,7 +7,7 @@ import { shortKey, usd } from "@/lib/format";
 
 export const revalidate = 30;
 
-export const metadata = { title: "BAGDRAFT: stats" };
+export const metadata: Metadata = { title: "BAGDRAFT: stats" };
 
 function summarize(rooms: RoomSnapshot[]) {
   const finished = rooms.filter(({ account }) => {
@@ -46,7 +47,7 @@ export default async function StatsPage() {
 
   return (
     <main className="mx-auto max-w-6xl px-5 py-12">
-      <h1 className="font-display text-6xl font-black leading-none">Stats</h1>
+      <h1 className="font-display text-5xl font-extrabold sm:text-6xl">Stats</h1>
       <p className="mt-3 text-mute">
         Read from the program&apos;s room accounts on Solana devnet, in test dollars. Updated every
         30 seconds.
@@ -56,7 +57,7 @@ export default async function StatsPage() {
         {figures.map((figure) => (
           <div key={figure.label}>
             <dt className="text-sm text-mute">{figure.label}</dt>
-            <dd className="tabular mt-1 font-display text-5xl font-black">{figure.value}</dd>
+            <dd className="tabular mt-1 text-4xl font-extrabold">{figure.value}</dd>
           </div>
         ))}
       </dl>
@@ -72,14 +73,15 @@ export default async function StatsPage() {
               : shortKey(account.seats[account.winner]!);
             return (
               <li key={id.toString()} className="flex items-center gap-6 py-4">
-                <span className="w-28 font-display text-2xl font-extrabold">
-                  Room {id.toString()}
-                </span>
+                <span className="tabular w-24 text-lg font-bold">Room {id.toString()}</span>
                 <span className="text-mute">
                   {winner} took {usd(payouts(account).winner)}
                 </span>
-                <Link href={`/room/${id}`} className="ml-auto text-ice underline">
-                  See the board
+                <Link
+                  href={`/room/${id}`}
+                  className="ml-auto font-semibold whitespace-nowrap underline underline-offset-4"
+                >
+                  See result
                 </Link>
               </li>
             );

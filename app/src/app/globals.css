@@ -177,6 +177,15 @@
   }
 }
 
+@layer components {
+  /* The game's own night, far in the background of the reading pages. */
+  .site-night {
+    background:
+      linear-gradient(rgb(10 22 40 / 0.9), rgb(10 22 40 / 0.94)),
+      url("/scene/tree.webp") center / cover fixed;
+  }
+}
+
 /* Headings use the wide cut of Mona Sans. */
 @utility font-display {
   font-stretch: 115%;

@@ -56,7 +56,7 @@ export const seatLane = (seat: number, me: number | null, orientation: Orientati
 /** Room for the field on either side of the start line, in track units. */
 const ROOM = {
   landscape: { ahead: 44, behind: 17, max: 420 },
-  portrait: { ahead: 25, behind: 18, max: 280 },
+  portrait: { ahead: 25, behind: 10, max: 280 },
 } as const;
 /** Moves smaller than this keep a small lead small at the start of a race. */
 const MIN_SPREAD = { ahead: 0.12, behind: 0.08 };

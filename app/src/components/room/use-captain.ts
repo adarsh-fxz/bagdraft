@@ -13,7 +13,7 @@ import { send } from "@/lib/rollup";
 import { type Player, actingAs, sessionLive } from "@/lib/wallet";
 
 /** An undecided player's first pick is wrapped when this little time is left. */
-const DECIDE_FOR_PLAYER_SECONDS = 3;
+const DECIDE_FOR_PLAYER_SECONDS = 4;
 
 export interface Captain {
   /** Pack slot of the wrapped token, or null. */

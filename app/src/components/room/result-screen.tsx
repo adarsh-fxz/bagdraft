@@ -46,7 +46,7 @@ export function ResultScreen({ room, game, pack }: ResultScreenProps) {
       </h1>
       <p className="mt-2.5 mb-4 text-lg text-mute portrait:mt-1 portrait:mb-2 portrait:text-sm">
         {game.me !== null && !winner.mine && `You came ${ordinal(order.indexOf(game.me) + 1)}. `}
-        Captains are unwrapped, and count double.
+        Captains count double.
       </p>
 
       <ol>
@@ -81,7 +81,7 @@ export function ResultScreen({ room, game, pack }: ResultScreenProps) {
                       {captain && (
                         <span
                           aria-hidden
-                          className="absolute -right-1 -bottom-0.5 rounded-full bg-gold px-1.25 text-[max(9px,calc(var(--u)*1.15))] leading-normal font-extrabold text-ink portrait:px-0.75"
+                          className="absolute -right-1 -bottom-0.5 rounded-full bg-gold px-1.25 text-[max(9px,calc(var(--u)*1.15))] leading-normal font-extrabold text-ink portrait:px-0.75 portrait:text-[8px]"
                         >
                           ×2
                         </span>

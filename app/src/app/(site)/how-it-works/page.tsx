@@ -1,4 +1,9 @@
+import type { Metadata } from "next";
 import Link from "next/link";
+
+import { buttonStyle } from "@/components/ui/button";
+
+export const metadata: Metadata = { title: "BAGDRAFT: how it works" };
 
 const PIECES = [
   {
@@ -19,11 +24,11 @@ const PIECES = [
   },
   {
     title: "A crank runs the clock",
-    body: "A Hydra crank calls the room every half second. It picks for bots and for anyone who runs out of time, rings the opening bell, and rings the final bell. There is no game server.",
+    body: "A Hydra crank calls the room every half second. It picks for bots and for anyone who runs out of time, and it starts and ends the race. There is no game server.",
   },
   {
     title: "Captains stay sealed",
-    body: "Each player seals one of their picks as captain, and its move counts twice. Captains live in an account with a private permission that has no members, so the TEE refuses every read of it, including ours. Only the program reads it, at the final bell, when every captain is revealed.",
+    body: "Each player wraps one of their picks as captain, and its move counts twice. If you do not choose, your first pick is wrapped. Captains live in an account with a private permission that has no members, so the TEE refuses every read of it, including ours. Only the program reads it, at the final bell, when every captain is revealed.",
   },
   {
     title: "The oracle scores the bags",
@@ -42,22 +47,19 @@ const PIECES = [
 export default function HowItWorksPage() {
   return (
     <main className="mx-auto max-w-3xl px-5 py-16">
-      <h1 className="font-display text-6xl font-black leading-none">How a room works</h1>
+      <h1 className="font-display text-5xl font-extrabold sm:text-6xl">How a room works</h1>
       <p className="mt-4 text-lg text-mute">
         Everything that decides a winner happens on-chain. Here is what runs where.
       </p>
-      <ol className="mt-10 flex flex-col gap-8">
+      <ol className="mt-12 flex flex-col gap-9">
         {PIECES.map((piece) => (
-          <li key={piece.title} className="border-l-4 border-line pl-5">
-            <h2 className="font-display text-3xl font-extrabold">{piece.title}</h2>
+          <li key={piece.title}>
+            <h2 className="font-display text-2xl font-extrabold">{piece.title}</h2>
             <p className="mt-2 text-mute">{piece.body}</p>
           </li>
         ))}
       </ol>
-      <Link
-        href="/play"
-        className="mt-12 inline-block rounded-sm bg-gold px-6 py-3 font-display text-2xl font-black text-navy"
-      >
+      <Link href="/play" className={`${buttonStyle()} mt-12`}>
         Play a room
       </Link>
     </main>

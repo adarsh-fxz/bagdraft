@@ -82,7 +82,9 @@ function paintDawn({ ctx, view }: Frame, secondsLeft: number): void {
   const height = TILE.height * TRACK_VIEW[view.orientation].stretch;
   lit(ctx, () => {
     const glow = ctx.createLinearGradient(0, top, 0, top + height);
-    glow.addColorStop(0, `rgb(255 150 80 / ${0.26 * day})`);
+    // Both ends fade out, as the window may reach beyond the track on either side.
+    glow.addColorStop(0, "rgb(255 150 80 / 0)");
+    glow.addColorStop(0.2, `rgb(255 150 80 / ${0.26 * day})`);
     glow.addColorStop(0.6, `rgb(120 90 70 / ${0.16 * day})`);
     glow.addColorStop(1, "rgb(120 90 70 / 0)");
     ctx.fillStyle = glow;

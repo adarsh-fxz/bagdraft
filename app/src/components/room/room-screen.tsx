@@ -127,12 +127,12 @@ export function RoomScreen({ id, days: daysFromServer }: RoomScreenProps) {
           holdsSeat ? "You hold a sled in this room. Switch wallets after the race." : null
         }
       >
-        {live && <MusicControl startedAt={game.liveAt} />}
         {game && (
           <span className="flex h-11 items-center gap-1.75 rounded-full bg-board px-4.5 text-base text-mute portrait:px-3.5 portrait:text-sm">
             Pot <span className="tabular font-bold text-gold">{usd(game.pot)}</span>
           </span>
         )}
+        {live && <MusicControl startedAt={game.liveAt} />}
       </TopBar>
       <main className="scene-stage">
         {renderPhase()}

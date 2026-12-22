@@ -125,8 +125,8 @@ left behind.
   every read of it and hides the seal transaction's data. Only the program opens it, at the finish.
 - **Prices are fresh.** The program refuses a price older than three seconds and waits for the next one.
 - **Feeds are steady.** We measured every feed for flicker. PNUT jumped up to 1.6% and back within
-  seconds, enough to decide a race, so NEIRO took its place: it stays within 0.01%. Run
-  `pnpm --filter @bagdraft/scripts check:noise` to repeat it.
+  seconds, enough to decide a race, so NEIRO took its place. In our last one-minute check of all 36
+  feeds, no jump was larger than 0.06%. Run `pnpm --filter @bagdraft/scripts check:noise` to repeat it.
 - **The math is exact.** Scores use whole numbers in parts per million, and payouts always add up to
   the vault, to the last unit.
 

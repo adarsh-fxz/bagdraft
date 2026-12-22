@@ -1,6 +1,6 @@
 import Link from "next/link";
 
-import { WalletChip } from "./wallet-chip";
+import { WalletButton } from "./wallet/wallet-button";
 
 export function SiteHeader() {
   return (
@@ -25,7 +25,7 @@ export function SiteHeader() {
           </Link>
         </nav>
         <div className="ml-auto">
-          <WalletChip />
+          <WalletButton />
         </div>
       </div>
     </header>

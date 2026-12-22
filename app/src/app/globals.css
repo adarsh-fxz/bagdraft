@@ -21,6 +21,9 @@
   --font-sans: var(--font-mona), system-ui, sans-serif;
 
   --shadow-panel: 0 24px 50px rgb(3 10 20 / 0.45);
+  --shadow-button:
+    inset 0 1px 0 rgb(255 255 255 / 0.28), inset 0 -3px 0 rgb(0 0 0 / 0.22),
+    0 8px 24px rgb(215 38 61 / 0.38);
 }
 
 /*
@@ -80,6 +83,9 @@
     --text-4xl: calc(var(--u) * 3.6);
     --text-5xl: calc(var(--u) * 4.8);
     --text-6xl: calc(var(--u) * 5.6);
+    --radius-lg: calc(var(--u) * 0.9);
+    --radius-xl: calc(var(--u) * 1.2);
+    --radius-2xl: calc(var(--u) * 1.8);
 
     position: relative;
     isolation: isolate;
@@ -114,8 +120,17 @@
     background: center bottom / cover no-repeat;
   }
 
+  /* The title art is darkened on the side that carries the words. */
   .scene-plate[data-plate="title"] {
-    background-image: url("/scene/title.webp");
+    background-image:
+      linear-gradient(
+        90deg,
+        rgb(7 20 42 / 0.86) 14%,
+        rgb(7 20 42 / 0.7) 33%,
+        rgb(7 20 42 / 0.24) 48.5%,
+        rgb(7 20 42 / 0) 58.5%
+      ),
+      url("/scene/title.webp");
   }
   .scene-plate[data-plate="tree"] {
     background-image: url("/scene/tree.webp");
@@ -141,7 +156,14 @@
       aspect-ratio: 62 / 97.4;
     }
     .scene-plate[data-plate="title"] {
-      background-image: url("/scene/title-portrait.webp");
+      background-image:
+        linear-gradient(
+          180deg,
+          rgb(7 20 42 / 0.8) 13%,
+          rgb(7 20 42 / 0.62) 46%,
+          rgb(7 20 42 / 0) 64%
+        ),
+        url("/scene/title-portrait.webp");
     }
     .scene-plate[data-plate="tree"] {
       background-image: url("/scene/tree-portrait.webp");

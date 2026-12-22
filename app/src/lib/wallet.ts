@@ -11,12 +11,14 @@ import type { Wallet, WalletAccount } from "@wallet-standard/base";
 import { create } from "zustand";
 
 import { baseConnection, sendBase } from "./chain";
+import { SOL_FLOOR, requestFunds } from "./funds";
 import { useRollup } from "./rollup";
 import {
   accountKey,
   connectWallet,
   disconnectWallet,
   findWallet,
+  onAccountLeft,
   sendWithWallet,
 } from "./standard-wallet";
 
@@ -26,8 +28,6 @@ export const SESSION_SECONDS = 60 * 60;
 const SESSION_TOP_UP = BigInt(0.01 * LAMPORTS_PER_SOL);
 /** A stored session is reused only while at least this much of it is left. */
 const SESSION_MARGIN_SECONDS = 2 * 60;
-/** Below this the wallet is topped up from the faucet before opening a session. */
-const WALLET_SOL_FLOOR = 0.02 * LAMPORTS_PER_SOL;
 
 const BURNER_KEY = "bagdraft.player-key";
 const WALLET_KEY = "bagdraft.wallet";
@@ -117,25 +117,12 @@ async function storedSession(authority: PublicKey): Promise<Player | null> {
   }
 }
 
-async function fundFromFaucet(address: PublicKey): Promise<void> {
-  const response = await fetch("/api/faucet", {
-    method: "POST",
-    headers: { "content-type": "application/json" },
-    body: JSON.stringify({ address: address.toBase58() }),
-  });
-  // 409 means the wallet already holds enough.
-  if (!response.ok && response.status !== 409) {
-    const body = (await response.json().catch(() => ({}))) as { error?: string };
-    throw new Error(body.error ?? "The faucet is unavailable.");
-  }
-}
-
 /** Funds the wallet if needed, then has it approve a session key for an hour. */
 async function openSession({ wallet, account }: Linked): Promise<Player> {
   const authority = accountKey(account);
-  if ((await baseConnection.getBalance(authority)) < WALLET_SOL_FLOOR) {
+  if ((await baseConnection.getBalance(authority)) < SOL_FLOOR) {
     useWallet.setState({ status: "Sending test funds to your wallet…" });
-    await fundFromFaucet(authority);
+    await requestFunds(authority);
   }
 
   useWallet.setState({ status: `Approve the 1-hour session in ${wallet.name}…` });
@@ -161,6 +148,14 @@ const describe = (cause: unknown) =>
     ? "Wallet request declined."
     : "Could not link the wallet. Try again.";
 
+let stopWatching: (() => void) | null = null;
+
+/** Goes back to the guest key when the player disconnects or switches inside the wallet. */
+function watch({ wallet, account }: Linked): void {
+  stopWatching?.();
+  stopWatching = onAccountLeft(wallet, account, () => useWallet.getState().disconnect());
+}
+
 export const useWallet = create<WalletState>((set, get) => ({
   burner: null,
   linked: null,
@@ -185,6 +180,7 @@ export const useWallet = create<WalletState>((set, get) => ({
       const player = (await storedSession(accountKey(account))) ?? (await openSession(linked));
       window.localStorage.setItem(WALLET_KEY, wallet.name);
       set({ linked, player, status: null });
+      watch(linked);
     } catch (cause) {
       set({ status: null, error: describe(cause) });
     }
@@ -204,6 +200,8 @@ export const useWallet = create<WalletState>((set, get) => ({
   disconnect: () => {
     const { linked, burner } = get();
     window.localStorage.removeItem(WALLET_KEY);
+    stopWatching?.();
+    stopWatching = null;
     if (linked) void disconnectWallet(linked.wallet);
     set({ linked: null, player: burner ? browserPlayer(burner) : null, error: null });
   },
@@ -217,7 +215,10 @@ async function restore(): Promise<void> {
     const wallet = await findWallet(name);
     const account = wallet && (await connectWallet(wallet, true));
     const player = account && (await storedSession(accountKey(account)));
-    if (wallet && account && player) useWallet.setState({ linked: { wallet, account }, player });
+    if (!wallet || !account || !player) return;
+    const linked = { wallet, account };
+    useWallet.setState({ linked, player });
+    watch(linked);
   } catch {
     // Stay on the in-browser key; linking again takes one click.
   }

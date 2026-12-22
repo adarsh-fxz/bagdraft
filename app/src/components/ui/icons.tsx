@@ -1,0 +1,54 @@
+import type { ReactNode } from "react";
+
+interface IconProps {
+  className?: string;
+}
+
+function Icon({ className = "size-5", children }: IconProps & { children: ReactNode }) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      aria-hidden
+      className={`shrink-0 fill-none stroke-current stroke-2 ${className}`}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      {children}
+    </svg>
+  );
+}
+
+export function SpeakerIcon({ on, ...props }: IconProps & { on: boolean }) {
+  return (
+    <Icon {...props}>
+      <path d="M4 9.5v5h3.5L12 19V5L7.5 9.5z" />
+      <path
+        d={on ? "M15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a7.7 7.7 0 0 1 0 11" : "m16 9.5 5 5m0-5-5 5"}
+      />
+    </Icon>
+  );
+}
+
+export function MusicIcon({ on, ...props }: IconProps & { on: boolean }) {
+  return (
+    <Icon {...props}>
+      <path d="M9 18V5l11-2v13" />
+      <circle cx="6" cy="18" r="3" />
+      <circle cx="17" cy="16" r="3" />
+      {!on && <path d="m3 3 18 18" />}
+    </Icon>
+  );
+}
+
+export const LinkIcon = (props: IconProps) => (
+  <Icon {...props}>
+    <path d="M10 14a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1.5 1.5" />
+    <path d="M14 10a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1.5-1.5" />
+  </Icon>
+);
+
+export const CheckIcon = (props: IconProps) => (
+  <Icon {...props}>
+    <path d="m5 12.5 4.5 4.5L19 7.5" />
+  </Icon>
+);

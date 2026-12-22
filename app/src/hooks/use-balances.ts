@@ -1,40 +1,32 @@
 "use client";
 
-import { getAssociatedTokenAddressSync } from "@solana/spl-token";
 import type { PublicKey } from "@solana/web3.js";
 import { useCallback, useEffect, useState } from "react";
 
-import { MINT, baseConnection } from "@/lib/chain";
+import { type Balances, fetchBalances } from "@/lib/funds";
 
 const POLL_MS = 5_000;
 
-export interface Balances {
-  lamports: number;
-  /** Test stablecoin in base units. */
-  tokens: bigint;
-}
-
-/** SOL and test-stablecoin balances of `owner` on Solana. */
+/** Balances of `owner`, kept fresh. */
 export function useBalances(owner: PublicKey | null) {
   const [state, setState] = useState<{ owner: string; balances: Balances } | null>(null);
   const address = owner?.toBase58() ?? null;
 
   const refresh = useCallback(async () => {
     if (!owner) return;
-    const tokenAccount = getAssociatedTokenAddressSync(MINT, owner);
-    const [lamports, token] = await Promise.all([
-      baseConnection.getBalance(owner),
-      baseConnection.getTokenAccountBalance(tokenAccount).catch(() => null),
-    ]);
-    setState({
-      owner: owner.toBase58(),
-      balances: { lamports, tokens: BigInt(token?.value.amount ?? 0) },
-    });
+    try {
+      const balances = await fetchBalances(owner);
+      setState({ owner: owner.toBase58(), balances });
+    } catch {
+      // Keep the last balances; the next poll retries.
+    }
   }, [owner]);
 
   useEffect(() => {
     void refresh();
-    const timer = setInterval(() => void refresh(), POLL_MS);
+    const timer = setInterval(() => {
+      if (!document.hidden) void refresh();
+    }, POLL_MS);
     return () => clearInterval(timer);
   }, [refresh]);
 

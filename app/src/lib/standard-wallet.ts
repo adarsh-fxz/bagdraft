@@ -13,6 +13,8 @@ import {
   type StandardConnectFeature,
   StandardDisconnect,
   type StandardDisconnectFeature,
+  StandardEvents,
+  type StandardEventsFeature,
 } from "@wallet-standard/features";
 
 import { baseConnection } from "./chain";
@@ -71,6 +73,19 @@ export async function connectWallet(wallet: Wallet, silent = false): Promise<Wal
 export async function disconnectWallet(wallet: Wallet): Promise<void> {
   const feature = (wallet.features as Partial<StandardDisconnectFeature>)[StandardDisconnect];
   await feature?.disconnect().catch(() => undefined);
+}
+
+/** Calls `listener` once the wallet stops sharing `account`, such as after a switch. */
+export function onAccountLeft(
+  wallet: Wallet,
+  account: WalletAccount,
+  listener: () => void,
+): () => void {
+  const feature = (wallet.features as Partial<StandardEventsFeature>)[StandardEvents];
+  const off = feature?.on("change", ({ accounts }) => {
+    if (accounts && !accounts.some(({ address }) => address === account.address)) listener();
+  });
+  return off ?? (() => undefined);
 }
 
 /**

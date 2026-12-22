@@ -57,7 +57,7 @@ export function LobbyPanel({ room, game, config, player }: LobbyPanelProps) {
   };
 
   return (
-    <section className="absolute top-45 left-10 w-80 rounded-2xl bg-board p-6 shadow-panel portrait:inset-x-3 portrait:top-120 portrait:w-auto portrait:p-4">
+    <section className="absolute top-45 left-10 ml-(--reach) w-80 rounded-2xl bg-board p-6 shadow-panel portrait:inset-x-3 portrait:top-120 portrait:w-auto portrait:p-4">
       <h2 className="font-display text-3xl font-extrabold portrait:text-2xl">
         {taken} of {SEATS} sleds taken
       </h2>

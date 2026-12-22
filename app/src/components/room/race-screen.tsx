@@ -70,7 +70,7 @@ export function RaceScreen(props: RaceScreenProps) {
   return (
     <>
       <RaceClock endsAt={game.endsAt} />
-      <section className="absolute top-25 right-8 bottom-8 flex w-90 flex-col rounded-2xl bg-board p-5 pb-4 shadow-panel portrait:right-auto portrait:left-1/2 portrait:top-135 portrait:bottom-2 portrait:w-[min(100vw-16px,var(--u)*46)] portrait:-translate-x-1/2 portrait:p-3 portrait:pb-2">
+      <section className="absolute top-25 right-10 bottom-8 mr-(--reach) flex w-90 flex-col rounded-2xl bg-board p-5 pb-4 shadow-panel portrait:right-auto portrait:left-1/2 portrait:top-135 portrait:bottom-2 portrait:w-[min(100vw-16px,var(--u)*46)] portrait:-translate-x-1/2 portrait:p-3 portrait:pb-2">
         <h2 className="px-1 font-display text-2xl font-extrabold portrait:hidden">{title}</h2>
         <RaceChart
           history={history}

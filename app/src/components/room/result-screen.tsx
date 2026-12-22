@@ -40,7 +40,7 @@ export function ResultScreen({ room, game, pack }: ResultScreenProps) {
   };
 
   return (
-    <section className="absolute top-27 right-15 w-145 rounded-2xl bg-board p-8 pb-6 shadow-panel portrait:inset-x-3 portrait:top-115 portrait:w-auto portrait:p-4 portrait:pb-3">
+    <section className="absolute top-27 right-10 mr-(--reach) w-145 rounded-2xl bg-board p-8 pb-6 shadow-panel portrait:inset-x-3 portrait:top-115 portrait:w-auto portrait:p-4 portrait:pb-3">
       <h1 className="font-display text-5xl font-extrabold portrait:text-2xl">
         {wins(winner, prizes[0]!)}
       </h1>

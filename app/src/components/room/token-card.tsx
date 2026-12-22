@@ -23,7 +23,7 @@ export function TokenCard({ token, line, label, disabled, onDraft, error }: Toke
   const { live, change, points, since } = line;
 
   return (
-    <section className="absolute top-45 left-10 w-75 rounded-2xl bg-board p-5.5 shadow-panel portrait:inset-x-3 portrait:top-147 portrait:grid portrait:w-auto portrait:grid-cols-[1fr_auto] portrait:items-center portrait:gap-x-2.5 portrait:p-2.5 portrait:pl-3">
+    <section className="absolute top-45 left-10 ml-(--reach) w-75 rounded-2xl bg-board p-5.5 shadow-panel portrait:inset-x-3 portrait:top-147 portrait:grid portrait:w-auto portrait:grid-cols-[1fr_auto] portrait:items-center portrait:gap-x-2.5 portrait:p-2.5 portrait:pl-3">
       <div className="flex items-center gap-3.5 portrait:gap-2.5">
         <Ornament
           token={token}

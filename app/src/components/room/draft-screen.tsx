@@ -106,7 +106,7 @@ export function DraftScreen(props: DraftScreenProps) {
 
   return (
     <>
-      <p className="absolute top-5.75 left-52.5 mt-(--lift) h-11 text-sm leading-11! text-[#c5d3e1] portrait:hidden">
+      <p className="absolute top-5.75 left-52.5 mt-(--lift) ml-(--reach) h-11 text-sm leading-11! text-[#c5d3e1] portrait:hidden">
         Pick {pickNo + 1} of {PACK_SIZE}
       </p>
       <Headline countdown={myTurn && <Countdown endsAt={deadline} length={game.allowance} />}>
@@ -137,7 +137,7 @@ export function DraftScreen(props: DraftScreenProps) {
         />
       )}
 
-      <aside className="absolute top-45 right-10 w-57.5 rounded-2xl bg-board px-5 pt-4.5 pb-2.5 shadow-panel portrait:hidden">
+      <aside className="absolute top-45 right-10 mr-(--reach) w-57.5 rounded-2xl bg-board px-5 pt-4.5 pb-2.5 shadow-panel portrait:hidden">
         <h2 className="mb-2 text-sm font-semibold text-mute">Next to pick</h2>
         <ol>
           {queue.map((seat, index) => (

@@ -12,22 +12,23 @@ wallet extension needed, or bring Phantom or Backpack)
 
 ## For judges: a 60-second check
 
-1. Open [bagdraft.vercel.app/play](https://bagdraft.vercel.app/play) and press **Get test funds**
-   in the top bar. The page holds a devnet key in your browser and a faucet sends it test SOL and
-   $200 in test dollars. The same key signs in to the private rollup; no popup is involved.
-   To use your own wallet instead, click the address in the top bar and choose Phantom or
-   Backpack: it is sent test funds and asked to approve one 1-hour session, and the session key
-   signs every pick from then on.
-2. Press **Open room**, then **Start now with bots**. House bots take the five empty seats. Within
-   a few seconds the room moves to the rollup, VRF deals the pack, and the draft clock starts.
-3. Draft when the banner says **You. Pick a token.** Every pick is a free rollup transaction. If
-   you wait, the crank picks for you after ten seconds. Under **Seal a captain**, press **Make
-   captain** on one of your picks: its move will count twice, and nobody else can see the choice.
-4. Watch the race: every bag re-scores each second from the MagicBlock Pricing Oracle. At the
-   final bell the program reveals every captain, scores the bags, commits the room back to
-   Solana, and pays the winner and runner-up. Your balance updates in the top bar.
+1. Open [bagdraft.vercel.app](https://bagdraft.vercel.app) and press **Play now**. There is nothing
+   to install or sign: the page holds a devnet key in your browser, a faucet sends it test SOL and
+   $200 in test dollars, and one transaction opens your room, seats five house bots and hands the
+   room to the private rollup. VRF hangs eighteen tokens on the tree, and the draft starts.
+2. When the title says **Your pick**, tap an ornament and press **Draft**. Every pick is a free
+   rollup transaction. If you wait, the crank picks for you after ten seconds.
+3. After the third round, **Wrap your captain**: its move counts twice, and nobody else can see
+   the choice. If you do not choose, your first pick is wrapped for you.
+4. Watch the race: the sleds move with every bag's score, read each second from the MagicBlock
+   Pricing Oracle. At the finish the program reveals every captain, scores the bags, commits the
+   room back to Solana, and pays the winner and runner-up.
 
-Every result can be checked on-chain: the results screen links the room account, and the table
+To use your own wallet, press **Connect wallet** and choose Phantom or Backpack. It approves one
+1-hour session, and the session key signs every pick from then on. **Play with friends** opens a
+room with an invite link and lists the latest rooms.
+
+Every result can be checked on-chain: the results screen links the room account (**Check this room**), and the table
 below lists each step of a real room.
 
 ## How a room works
@@ -90,7 +91,8 @@ flowchart LR
 
 The room driver in the app sends each permissionless step (`start_room`, `deal`, `start_draft`,
 `finalize`, `settle`, `abort_room`, `refund`) from whichever player's browser gets there first.
-There is no game server.
+There is no game server. A room that everyone left early is not stuck either: the next player who
+opens a room moves it on to its payout in the background.
 
 ## How MagicBlock is used
 
@@ -161,13 +163,13 @@ The room commits back to Solana and settles 70/25/5 to the last unit with an emp
 
 ## Repository
 
-| Path                | Contents                                                                                                                                               |
-| ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `programs/bagdraft` | Anchor program: instructions, state, the pure draft and captain rules in `logic.rs` with unit tests, oracle reads, seals privacy and the token catalog |
-| `packages/sdk`      | Typed TypeScript client: PDAs, instruction builders tagged by layer, TEE sign-in, room views that mirror the program's rules, the token catalog        |
-| `app`               | Next.js app: landing, lobby, the live room (draft board, captains, race, results), stats, share images and the faucet route                            |
-| `scripts`           | Catalog generation, feed and TEE checks, devnet setup and the end-to-end smoke run                                                                     |
-| `tests/magicsvm`    | In-process MagicSVM test of a full six-seat room, Solana and the rollup in one process, paying out to the last unit                                    |
+| Path                | Contents                                                                                                                                                                                          |
+| ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `programs/bagdraft` | Anchor program: instructions, state, the pure draft and captain rules in `logic.rs` with unit tests, oracle reads, seals privacy and the token catalog                                            |
+| `packages/sdk`      | Typed TypeScript client: PDAs, instruction builders tagged by layer, TEE sign-in, room views that mirror the program's rules, the token catalog                                                   |
+| `app`               | Next.js app: the title screen, rooms, the live game (tree, captains, sled race, results), stats, share images and the faucet route. `src/scene` paints the canvas scene, its physics and the race |
+| `scripts`           | Catalog generation, feed and TEE checks, devnet setup and the end-to-end smoke run                                                                                                                |
+| `tests/magicsvm`    | In-process MagicSVM test of a full six-seat room, Solana and the rollup in one process, paying out to the last unit                                                                               |
 
 ## Run it
 

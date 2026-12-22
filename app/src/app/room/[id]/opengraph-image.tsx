@@ -1,118 +1,146 @@
-import {
-  CATALOG,
-  type RoomAccount,
-  SEATS,
-  isBot,
-  roomState,
-  seatSlots,
-  toBigInt,
-} from "@bagdraft/sdk";
-import { ImageResponse } from "next/og";
+import { type RoomSnapshot, payouts, roomState, toBigInt } from "@bagdraft/sdk";
 
-import { OG, OG_SIZE, OgFrame } from "@/components/og/card";
+import { OG, OG_SIZE, OgFace, OgOrnament, loadSheets, shareCard } from "@/components/og/card";
 import { client } from "@/lib/chain";
-import { pct, shortKey } from "@/lib/format";
+import { pct, usd } from "@/lib/format";
+import { finalRanking, viewRoom } from "@/lib/game";
 
-export const alt = "BAGDRAFT room results";
+export const alt = "The result of a BAGDRAFT room";
 export const size = OG_SIZE;
 export const contentType = "image/png";
 
-function seatName(room: RoomAccount, seat: number): string {
-  if (!isBot(room, seat)) return shortKey(room.seats[seat]!);
-  let ordinal = 0;
-  for (let index = 0; index <= seat; index++) if (isBot(room, index)) ordinal++;
-  return `Bot ${ordinal}`;
-}
+const ROWS_SHOWN = 4;
 
-async function finishedRoom(id: string): Promise<RoomAccount | null> {
+async function finishedRoom(id: string): Promise<RoomSnapshot | null> {
   if (!/^\d+$/.test(id)) return null;
   try {
-    const { account, delegated } = await client.fetchRoom(BigInt(id));
-    const state = roomState(account);
-    return !delegated && (state === "ended" || state === "settled") ? account : null;
+    const room = await client.fetchRoom(BigInt(id));
+    const state = roomState(room.account);
+    return !room.delegated && (state === "ended" || state === "settled") ? room : null;
   } catch {
     return null;
   }
 }
 
-/** Final standings once a room is back on Solana; a plain invite card before that. */
+function inviteCard(id: string) {
+  return shareCard(
+    "title",
+    <div style={{ display: "flex", flexDirection: "column", width: 600, marginTop: 72 }}>
+      <div style={{ display: "flex", fontSize: 92, lineHeight: 1, fontWeight: 800 }}>
+        {`Room ${id}`}
+      </div>
+      <div style={{ display: "flex", fontSize: 31, lineHeight: 1.35, marginTop: 24, width: 520 }}>
+        Take a sled, pick three real tokens and race five rivals on live prices.
+      </div>
+    </div>,
+  );
+}
+
+/** The top of the final standings once a room is back on Solana; an invitation before that. */
 export default async function Image({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const room = await finishedRoom(id);
+  if (!room) return inviteCard(/^\d+$/.test(id) ? id : "");
 
-  if (!room) {
-    return new ImageResponse(
-      <OgFrame>
-        <div style={{ display: "flex", fontSize: 112, fontWeight: 900, marginTop: 56 }}>
-          {`Room ${id}`}
-        </div>
-        <div style={{ display: "flex", fontSize: 40, color: OG.mute, marginTop: 20 }}>
-          Draft night is on. Take a seat and draft your bag.
-        </div>
-      </OgFrame>,
-      size,
-    );
-  }
+  const { account } = room;
+  const { seats } = viewRoom(room, null);
+  const order = finalRanking(account);
+  const split = payouts(account);
+  const prizes = [usd(split.winner), usd(split.runnerUp)];
+  const sheets = await loadSheets();
 
-  const rows = Array.from({ length: SEATS }, (_, seat) => ({
-    seat,
-    score: Number(toBigInt(room.scores[seat]!)),
-  }))
-    .sort(
-      (a, b) =>
-        Number(b.seat === room.winner) - Number(a.seat === room.winner) ||
-        Number(b.seat === room.runnerUp) - Number(a.seat === room.runnerUp) ||
-        b.score - a.score,
-    )
-    .slice(0, 4);
-
-  return new ImageResponse(
-    <OgFrame>
+  return shareCard(
+    "dawn",
+    <div style={{ display: "flex", flexDirection: "column", flexGrow: 1 }}>
       <div
-        style={{ display: "flex", fontSize: 72, fontWeight: 900, marginTop: 24, color: OG.gold }}
+        style={{
+          display: "flex",
+          fontSize: 76,
+          lineHeight: 1,
+          fontWeight: 800,
+          color: OG.ink,
+          marginTop: 22,
+        }}
       >
-        {`${seatName(room, room.winner)} wins Room ${id}`}
+        {`${seats[order[0]!]!.name} wins ${prizes[0]}`}
       </div>
-      <div style={{ display: "flex", flexDirection: "column", gap: 14, marginTop: 36 }}>
-        {rows.map(({ seat, score }, rank) => (
-          <div key={seat} style={{ display: "flex", alignItems: "center", gap: 24, fontSize: 34 }}>
-            <div style={{ display: "flex", width: 40, color: OG.mute, fontWeight: 800 }}>
-              {String(rank + 1)}
-            </div>
-            <div style={{ display: "flex", width: 220, fontWeight: 800 }}>
-              {seatName(room, seat)}
-            </div>
-            <div style={{ display: "flex", gap: 14, flexGrow: 1 }}>
-              {seatSlots(room, seat).map((slot) => {
-                const token = CATALOG[room.pack[slot]!]!;
-                return (
-                  <div
-                    key={slot}
-                    style={{
-                      display: "flex",
-                      borderLeft: `6px solid ${OG.tiers[token.tier]}`,
-                      paddingLeft: 10,
-                      fontWeight: 800,
-                    }}
-                  >
-                    {room.captains[seat] === slot ? `${token.symbol} ×2` : token.symbol}
-                  </div>
-                );
-              })}
-            </div>
+      <div
+        style={{
+          display: "flex",
+          flexDirection: "column",
+          marginTop: "auto",
+          padding: "10px 32px",
+          borderRadius: 24,
+          background: OG.board,
+        }}
+      >
+        {order.slice(0, ROWS_SHOWN).map((index, place) => {
+          const seat = seats[index]!;
+          const score = Number(toBigInt(account.scores[index]!));
+          return (
             <div
+              key={index}
               style={{
                 display: "flex",
-                fontWeight: 900,
-                color: score > 0 ? OG.gain : score < 0 ? OG.loss : OG.mute,
+                alignItems: "center",
+                height: 86,
+                fontSize: 32,
+                borderTop: place === 0 ? "none" : `1px solid ${OG.line}`,
               }}
             >
-              {pct(score)}
+              <div style={{ display: "flex", width: 44, color: OG.mute }}>{String(place + 1)}</div>
+              <OgFace source={sheets.faces} index={index} size={60} />
+              <div style={{ display: "flex", marginLeft: 22, flexGrow: 1 }}>{seat.name}</div>
+              {seat.slots.map((slot) => (
+                <div key={slot} style={{ display: "flex", position: "relative", marginLeft: 14 }}>
+                  <OgOrnament source={sheets.ornaments} index={account.pack[slot]!} size={58} />
+                  {seat.captain === slot && (
+                    <div
+                      style={{
+                        display: "flex",
+                        position: "absolute",
+                        right: -8,
+                        bottom: 0,
+                        padding: "2px 8px",
+                        borderRadius: 14,
+                        fontSize: 18,
+                        fontWeight: 800,
+                        background: OG.gold,
+                        color: OG.ink,
+                      }}
+                    >
+                      ×2
+                    </div>
+                  )}
+                </div>
+              ))}
+              <div
+                style={{
+                  display: "flex",
+                  justifyContent: "flex-end",
+                  flexShrink: 0,
+                  width: 170,
+                  color: score > 0 ? OG.gain : score < 0 ? OG.loss : OG.mute,
+                }}
+              >
+                {pct(score)}
+              </div>
+              <div
+                style={{
+                  display: "flex",
+                  justifyContent: "flex-end",
+                  flexShrink: 0,
+                  width: 110,
+                  fontWeight: 800,
+                  color: OG.gold,
+                }}
+              >
+                {prizes[place] ?? ""}
+              </div>
             </div>
-          </div>
-        ))}
+          );
+        })}
       </div>
-    </OgFrame>,
-    size,
+    </div>,
   );
 }

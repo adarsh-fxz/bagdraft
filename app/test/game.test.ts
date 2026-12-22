@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { percentAxis, smoothPath } from "../src/lib/chart";
+import { price } from "../src/lib/format";
 import { ranking } from "../src/lib/game";
 import { priceLine } from "../src/lib/price-line";
 import { addSample, calm, newHistory, trailOf } from "../src/lib/race-history";
@@ -129,5 +130,19 @@ describe("the scene", () => {
     expect(model.totals).toEqual([1.2345, -0.05]);
     expect(model.endsAt).toBe(120);
     expect(model.bots).toEqual([1]);
+  });
+});
+
+describe("price format", () => {
+  it.each([
+    [97_123.4, "$97,123"],
+    [441.371, "$441.37"],
+    [0.0474, "$0.0474"],
+    [0.00001234, "$0.0₄123"],
+    [0.0099999, "$0.0100"],
+    [0.00099999, "$0.0₂100"],
+    [0, "–"],
+  ])("shows %d as %s", (value, text) => {
+    expect(price(value)).toBe(text);
   });
 });

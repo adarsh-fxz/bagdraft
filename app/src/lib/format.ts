@@ -30,8 +30,11 @@ export function price(value: number): string {
   if (value >= 1000) return `$${Math.round(value).toLocaleString("en-US")}`;
   if (value >= 1) return `$${value.toFixed(2)}`;
   if (value >= 0.01) return `$${value.toFixed(4)}`;
-  const zeros = Math.floor(-Math.log10(value));
-  const significant = Math.round(value * 10 ** (zeros + 3));
+  // Rounded first, so that 0.0099999 carries over to 0.0100 instead of gaining a digit.
+  const [digits, exponent] = value.toExponential(2).split("e-") as [string, string];
+  const zeros = Number(exponent) - 1;
+  const significant = digits.replace(".", "");
+  if (zeros < 2) return `$0.0${significant}`;
   const subscript = String(zeros)
     .split("")
     .map((digit) => "₀₁₂₃₄₅₆₇₈₉"[Number(digit)])

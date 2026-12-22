@@ -13,7 +13,7 @@ import { Scene } from "@/scene/scene";
 import { HowPanel } from "./how-panel";
 
 export function HomeScreen() {
-  const { playNow, opening, error } = useOpenRoom();
+  const { playNow, opening, notice, error } = useOpenRoom();
   const [explaining, setExplaining] = useState(false);
   const closeHow = useCallback(() => setExplaining(false), []);
 
@@ -60,7 +60,11 @@ export function HomeScreen() {
             </Link>
           </div>
           <p aria-live="polite" className="mt-4 text-base text-[#c5d3e1] portrait:text-sm">
-            {error ? <span className="text-loss">{error}</span> : "Free to play. No wallet needed."}
+            {error ? (
+              <span className="text-loss">{error}</span>
+            ) : (
+              (notice ?? "Free to play. No wallet needed.")
+            )}
           </p>
           <button
             type="button"

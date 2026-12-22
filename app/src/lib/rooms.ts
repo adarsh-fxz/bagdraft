@@ -43,9 +43,9 @@ async function startWithBots(owner: PublicKey, roomId: bigint, houseVault: Publi
 }
 
 /**
- * Opens a room with the player in the first seat. With `withBots` the same transaction fills
- * the other seats and starts the room. Returns its id. Two players may ask for the same room number at once; the
- * slower one gets the next number.
+ * Opens a room with the player in the first seat and returns its id. With `withBots` the same
+ * transaction fills the other seats and starts the room. Two players may ask for the same
+ * room number at once; the slower one gets the next number.
  */
 export async function openRoom(matchSeconds: number, withBots: boolean): Promise<bigint> {
   const owner = seatOwner();

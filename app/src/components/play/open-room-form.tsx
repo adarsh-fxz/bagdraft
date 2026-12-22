@@ -8,7 +8,7 @@ import { MATCH_LENGTHS, QUICK_MATCH_SECONDS } from "@/lib/rooms";
 
 /** Opens a room for friends; its lobby has the invite link. */
 export function OpenRoomForm() {
-  const { open, opening, error } = useOpenRoom();
+  const { open, opening, notice, error } = useOpenRoom();
   const [matchSeconds, setMatchSeconds] = useState<number>(QUICK_MATCH_SECONDS);
 
   return (
@@ -40,6 +40,11 @@ export function OpenRoomForm() {
       <Button className="mt-6 w-full" onClick={() => open(matchSeconds, false)} disabled={opening}>
         {opening ? "Opening your room…" : "Open room"}
       </Button>
+      {notice && (
+        <p role="status" className="mt-3 text-sm text-mute">
+          {notice}
+        </p>
+      )}
       {error && (
         <p role="alert" className="mt-3 text-sm text-loss">
           {error}

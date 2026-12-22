@@ -1,6 +1,6 @@
 "use client";
 
-import { confirmSignature } from "@bagdraft/sdk";
+import { sendSigned } from "@bagdraft/sdk";
 import {
   SolanaSignTransaction,
   type SolanaSignTransactionFeature,
@@ -118,6 +118,5 @@ export async function sendWithWallet(
 
   const signed = Transaction.from(output.signedTransaction);
   if (cosigners.length > 0) signed.partialSign(...cosigners);
-  const signature = await baseConnection.sendRawTransaction(signed.serialize());
-  return confirmSignature(baseConnection, signature, lastValidBlockHeight);
+  return sendSigned(baseConnection, signed.serialize(), lastValidBlockHeight);
 }

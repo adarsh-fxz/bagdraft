@@ -9,6 +9,9 @@ import { useWallet } from "@/lib/wallet";
 
 import { useAction } from "./use-action";
 
+/** Longer than this, and the wait needs an explanation. */
+const SLOW_MS = 10_000;
+
 /** Opens a room and goes there. `opening` stays true until the room page has taken over. */
 export function useOpenRoom() {
   const router = useRouter();
@@ -33,7 +36,20 @@ export function useOpenRoom() {
       ),
     [router, run],
   );
+  const opening = busy !== null || leaving;
+
+  const [slow, setSlow] = useState(false);
+  useEffect(() => {
+    if (!opening) return;
+    const timer = setTimeout(() => setSlow(true), SLOW_MS);
+    return () => {
+      clearTimeout(timer);
+      setSlow(false);
+    };
+  }, [opening]);
+
   const playNow = useCallback(() => open(QUICK_MATCH_SECONDS, true), [open]);
 
-  return { open, playNow, opening: busy !== null || leaving, error };
+  const notice = slow ? "Solana is slower than usual. Still opening your room." : null;
+  return { open, playNow, opening, notice, error };
 }

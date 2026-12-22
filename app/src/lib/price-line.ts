@@ -12,6 +12,19 @@ export interface PriceLine {
   since: string;
 }
 
+/** Exchanges can price a thinly traded token this differently, but not a liquid one. */
+const LEVEL_GAP = 0.03;
+
+/**
+ * Brings the source's day to the level of the oracle where the two follow different
+ * markets. Otherwise the step between them would pass for a price move.
+ */
+function levelled(day: Day, live: number): Day {
+  const level = live / day.last;
+  if (Math.abs(level - 1) <= LEVEL_GAP) return day;
+  return { open: day.open * level, last: live, hours: day.hours.map((price) => price * level) };
+}
+
 const change = (from: number, to: number) => (to / from - 1) * PPM;
 
 /**
@@ -24,12 +37,10 @@ export function priceLine(
   observed: readonly number[] = [],
 ): PriceLine {
   if (day) {
-    return {
-      live,
-      change: live === null ? null : change(day.open, live),
-      points: live === null ? day.hours : [...day.hours, live],
-      since: "24 hours ago",
-    };
+    const since = "24 hours ago";
+    if (live === null) return { live, change: null, points: day.hours, since };
+    const { open, hours } = levelled(day, live);
+    return { live, change: change(open, live), points: [...hours, live], since };
   }
   const first = observed[0];
   return {

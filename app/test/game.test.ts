@@ -78,9 +78,17 @@ describe("race history", () => {
 
 describe("a token's price line", () => {
   it("measures the live price against the price a day ago", () => {
-    const line = priceLine(110, { open: 100, hours: [100, 105] });
+    const line = priceLine(110, { open: 100, last: 109, hours: [100, 105] });
     expect(line.change).toBeCloseTo(100_000);
     expect(line.points).toEqual([100, 105, 110]);
+  });
+
+  it("does not mistake a different exchange's price for a move", () => {
+    // The source says 100 to 98, a 2% loss; the oracle's market sits 10% higher.
+    const line = priceLine(107.8, { open: 100, last: 98, hours: [100, 99] });
+    expect(line.change).toBeCloseTo(-20_000);
+    expect(line.points[0]).toBeCloseTo(110);
+    expect(line.points.at(-1)).toBe(107.8);
   });
 
   it("falls back to the prices seen so far, and says so", () => {

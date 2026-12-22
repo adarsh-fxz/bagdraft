@@ -62,6 +62,8 @@ interface Market {
 export interface Day {
   /** Price 24 hours ago, in dollars. */
   open: number;
+  /** The source's own latest price, in dollars. */
+  last: number;
   /** Hourly prices since then. */
   hours: number[];
 }
@@ -74,7 +76,7 @@ function toDay(market: Market | undefined): Day | null {
   const hours = market?.sparkline_in_7d?.price.slice(-HOURS) ?? [];
   if (price == null || change == null || hours.length < HOURS) return null;
   const open = price / (1 + change / 100);
-  return Number.isFinite(open) && open > 0 ? { open, hours } : null;
+  return Number.isFinite(open) && open > 0 ? { open, last: price, hours } : null;
 }
 
 /** The past day of every catalog token in one request. Works on the server and in a browser. */

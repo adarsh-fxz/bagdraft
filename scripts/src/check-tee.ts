@@ -23,7 +23,8 @@ import { adminKeypair } from "./lib/env";
 
 const VRF_PROGRAM_ID = new PublicKey("Vrf1RNUjXmQGjmQrQLvJHs9SNkvDJEsRVFPkfSQUwGz");
 const EPHEMERAL_VRF_QUEUE = new PublicKey("5hBR571xnXppuCPveTrctfTU7tJLSN94nq7kv7FRK5Tc");
-const MAX_AGE_SECONDS = 10;
+/** The same limit as `MAX_PRICE_AGE_SECONDS` in the program. */
+const MAX_AGE_SECONDS = 3;
 
 async function main(): Promise<void> {
   const admin = adminKeypair();

@@ -10,6 +10,7 @@
     "check:noise": "tsx src/feed-noise.ts",
     "setup:devnet": "tsx src/setup-devnet.ts",
     "smoke": "tsx src/smoke.ts",
+    "proof": "tsx src/room-proof.ts",
     "check:tee": "tsx src/check-tee.ts"
   },
   "dependencies": {

@@ -14,7 +14,8 @@ import {
   displayPrice,
 } from "@bagdraft/sdk";
 
-const MAX_AGE_SECONDS = 10;
+/** The same limit as `MAX_PRICE_AGE_SECONDS` in the program. */
+const MAX_AGE_SECONDS = 3;
 
 async function main(): Promise<void> {
   const url = process.argv[2] ?? "https://devnet-as.magicblock.app";

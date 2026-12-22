@@ -1,3 +1,5 @@
+import { chainNow } from "@/lib/clock";
+
 import {
   LANES,
   RACE_SLED_SCALE,
@@ -150,7 +152,7 @@ function paintMarks({ ctx, view, world, model }: Frame): { y: number; marks: Mar
 }
 
 const secondsLeft = (endsAt: number | null) =>
-  endsAt === null ? Infinity : Math.max(0, endsAt - Date.now() / 1000);
+  endsAt === null ? Infinity : Math.max(0, endsAt - chainNow());
 
 function finishX(world: Frame["world"], endsAt: number | null): number {
   const leader = Math.max(...world.sleds.map((sled) => sled.x ?? -Infinity));

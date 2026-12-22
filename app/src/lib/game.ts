@@ -1,0 +1,139 @@
+import {
+  EMPTY,
+  PACK_SIZE,
+  type RoomAccount,
+  type RoomSnapshot,
+  type RoomStateName,
+  SEATS,
+  isBot,
+  payouts,
+  pickReturnPpm,
+  revealedCaptain,
+  roomState,
+  seatForPick,
+  seatOf,
+  seatOnClock,
+  seatSlots,
+  toBigInt,
+} from "@bagdraft/sdk";
+import type { PublicKey } from "@solana/web3.js";
+
+import { shortKey } from "./format";
+
+export interface GameSeat {
+  index: number;
+  name: string;
+  bot: boolean;
+  mine: boolean;
+  /** Pack slots this seat has drafted, in pick order. */
+  slots: readonly number[];
+  /** The captain's pack slot once revealed at the final bell. */
+  captain: number | null;
+}
+
+/** A room as the interface sees it: plain values, one time unit, no account layout. */
+export interface Game {
+  id: bigint;
+  state: RoomStateName;
+  /** Seats taken so far. */
+  seats: readonly GameSeat[];
+  /** The viewer's seat, or null when watching. */
+  me: number | null;
+  /** Catalog index per pack slot; null until the pack is dealt. */
+  pack: readonly number[] | null;
+  picks: readonly { slot: number; seat: number }[];
+  onClock: number | null;
+  /** All eighteen tokens are gone and captains can still be wrapped. */
+  draftDone: boolean;
+  /** Seconds the seat on the clock has for its pick. */
+  allowance: number;
+  /** Unix seconds. */
+  turnStartedAt: number;
+  liveAt: number;
+  endsAt: number;
+  matchSeconds: number;
+  pot: bigint;
+}
+
+/** "You", "Bot 2", or a short wallet address. */
+function seatName(room: RoomAccount, seat: number, me: number | null): string {
+  if (seat === me) return "You";
+  if (!isBot(room, seat)) return shortKey(room.seats[seat]!);
+  let ordinal = 0;
+  for (let index = 0; index <= seat; index++) if (isBot(room, index)) ordinal++;
+  return `Bot ${ordinal}`;
+}
+
+export function viewRoom({ id, account }: RoomSnapshot, viewer: PublicKey | null): Game {
+  const me = viewer && seatOf(account, viewer);
+  const onClock = seatOnClock(account);
+  const state = roomState(account);
+  return {
+    id,
+    state,
+    me,
+    onClock,
+    seats: Array.from({ length: account.seatCount }, (_, index) => ({
+      index,
+      name: seatName(account, index, me),
+      bot: isBot(account, index),
+      mine: index === me,
+      slots: seatSlots(account, index),
+      captain: revealedCaptain(account, index),
+    })),
+    pack: account.pack[0] === EMPTY ? null : [...account.pack],
+    picks: account.picks.flatMap((slot, pick) =>
+      slot === EMPTY ? [] : [{ slot, seat: seatForPick(account.order, pick) }],
+    ),
+    draftDone: state === "drafting" && account.pickNo >= PACK_SIZE,
+    allowance:
+      onClock !== null && isBot(account, onClock) ? account.botPickSeconds : account.pickSeconds,
+    turnStartedAt: Number(toBigInt(account.turnStartedAt)),
+    liveAt: Number(toBigInt(account.liveAt)),
+    endsAt: Number(toBigInt(account.endsAt)),
+    matchSeconds: account.matchSeconds,
+    pot: payouts(account).pot,
+  };
+}
+
+/** Seats that pick next, starting with the one on the clock. */
+export function upcomingSeats(room: RoomAccount, count: number): number[] {
+  const seats: number[] = [];
+  for (let pick = room.pickNo; pick < PACK_SIZE && seats.length < count; pick++) {
+    seats.push(seatForPick(room.order, pick));
+  }
+  return seats;
+}
+
+/** Return of a drafted token since the opening bell in ppm; null while its price loads. */
+export function slotReturn(
+  room: RoomAccount,
+  slot: number,
+  price: bigint | null | undefined,
+): number | null {
+  return price == null ? null : pickReturnPpm(toBigInt(room.entryPrices[slot]!), price);
+}
+
+/**
+ * Bag return per seat in ppm while racing. Every pick counts once: captains are secret
+ * until the final bell, so nobody's double may show before it.
+ */
+export function racingTotals(room: RoomAccount, prices: readonly (bigint | null)[]): number[] {
+  return Array.from({ length: SEATS }, (_, seat) =>
+    seatSlots(room, seat).reduce(
+      (total, slot) => total + (slotReturn(room, slot, prices[slot]) ?? 0),
+      0,
+    ),
+  );
+}
+
+/** Seats from first to last by `totals`; equal totals keep seat order. */
+export const ranking = (totals: readonly number[]): number[] =>
+  totals.map((_, seat) => seat).sort((a, b) => totals[b]! - totals[a]! || a - b);
+
+/** Final ranking: the program decides first and second, scores decide the rest. */
+export function finalRanking(room: RoomAccount): number[] {
+  const podium = [room.winner, room.runnerUp];
+  const scores = room.scores.map((score) => Number(toBigInt(score)));
+  return [...podium, ...ranking(scores).filter((seat) => !podium.includes(seat))];
+}

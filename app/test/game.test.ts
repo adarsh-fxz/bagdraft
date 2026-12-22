@@ -1,0 +1,133 @@
+import { describe, expect, it } from "vitest";
+
+import { percentAxis, smoothPath } from "../src/lib/chart";
+import { ranking } from "../src/lib/game";
+import { priceLine } from "../src/lib/price-line";
+import { addSample, calm, newHistory, trailOf } from "../src/lib/race-history";
+import { type SceneView, sceneModel } from "../src/components/room/scene-model";
+
+describe("charts", () => {
+  it("never curves past a measured value", () => {
+    const path = smoothPath([
+      [0, 10],
+      [10, 40],
+      [20, 40],
+      [30, 5],
+    ]);
+    const heights = [...path.matchAll(/(-?[\d.]+) (-?[\d.]+)/g)].map((match) => Number(match[2]));
+    expect(Math.min(...heights)).toBeGreaterThanOrEqual(5);
+    expect(Math.max(...heights)).toBeLessThanOrEqual(40);
+  });
+
+  it("puts a handful of round ticks on the axis, zero among them", () => {
+    for (const [low, high] of [
+      [-0.06, 0.12],
+      [-1.84, 0.1],
+      [-12, 30],
+    ] as const) {
+      const { ticks, min, max } = percentAxis(low, high);
+      expect(ticks.length).toBeGreaterThanOrEqual(3);
+      expect(ticks.length).toBeLessThanOrEqual(8);
+      expect(ticks.some((tick) => Math.abs(tick) < 1e-9)).toBe(true);
+      expect(min).toBeLessThanOrEqual(low);
+      expect(max).toBeGreaterThanOrEqual(high);
+    }
+  });
+});
+
+describe("race history", () => {
+  it("starts everyone at zero and skips samples that come too soon", () => {
+    const start = newHistory(6);
+    expect(start).toEqual([{ at: 0, totals: [0, 0, 0, 0, 0, 0] }]);
+    const one = addSample(start, { at: 1, totals: [1, 0, 0, 0, 0, 0] }, 1);
+    expect(one).toHaveLength(2);
+    expect(addSample(one, { at: 1.4, totals: [2, 0, 0, 0, 0, 0] }, 1)).toBe(one);
+  });
+
+  it("marks the time nobody watched as a gap", () => {
+    const history = [0, 1, 2, 30, 31].map((at) => ({ at, totals: [at] }));
+    const { watched, gaps } = trailOf(history, 0, 1);
+    expect(watched).toEqual([
+      [
+        [0, 0],
+        [1, 1],
+        [2, 2],
+      ],
+      [
+        [30, 30],
+        [31, 31],
+      ],
+    ]);
+    expect(gaps).toEqual([
+      [
+        [2, 2],
+        [30, 30],
+      ],
+    ]);
+  });
+
+  it("keeps the first and the latest value exact when it calms a line", () => {
+    const run = Array.from({ length: 23 }, (_, at) => [at, at % 2] as const);
+    const points = calm(run);
+    expect(points[0]).toEqual(run[0]);
+    expect(points.at(-1)).toEqual(run.at(-1));
+    expect(points.length).toBeLessThan(run.length);
+  });
+});
+
+describe("a token's price line", () => {
+  it("measures the live price against the price a day ago", () => {
+    const line = priceLine(110, { open: 100, hours: [100, 105] });
+    expect(line.change).toBeCloseTo(100_000);
+    expect(line.points).toEqual([100, 105, 110]);
+  });
+
+  it("falls back to the prices seen so far, and says so", () => {
+    const line = priceLine(99, null, [100, 101, 99]);
+    expect(line.change).toBeCloseTo(-10_000);
+    expect(line.since).toBe("Since you joined");
+  });
+});
+
+describe("ranking", () => {
+  it("orders seats by total and keeps seat order on a tie", () => {
+    expect(ranking([5, 9, 5, -1, 9, 0])).toEqual([1, 4, 0, 2, 5, 3]);
+  });
+});
+
+describe("the scene", () => {
+  const view: SceneView = { focus: null, captain: null, wrapping: false, totals: [], winner: null };
+  const game = {
+    id: 1n,
+    state: "drafting",
+    seats: [
+      { index: 0, name: "You", bot: false, mine: true, slots: [], captain: null },
+      { index: 1, name: "Bot 1", bot: true, mine: false, slots: [], captain: null },
+    ],
+    me: 0,
+    pack: null,
+    picks: [],
+    onClock: 0,
+    draftDone: false,
+    allowance: 10,
+    turnStartedAt: 0,
+    liveAt: 0,
+    endsAt: 120,
+    matchSeconds: 120,
+    pot: 0n,
+  } as const;
+
+  it("shows the gift boxes only to a player whose bag is full", () => {
+    expect(sceneModel(game, view).phase).toBe("tree");
+    expect(sceneModel(game, { ...view, wrapping: true }).phase).toBe("gifts");
+    expect(sceneModel({ ...game, me: null }, { ...view, wrapping: true }).phase).toBe("tree");
+  });
+
+  it("hands the canvas percentages and the finish time", () => {
+    const model = sceneModel({ ...game, state: "live" }, { ...view, totals: [12_345, -500] });
+    expect(model.phase).toBe("race");
+    expect(model.totals).toEqual([1.2345, -0.05]);
+    expect(model.endsAt).toBe(120);
+    expect(model.bots).toEqual([1]);
+  });
+});

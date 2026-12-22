@@ -117,7 +117,8 @@ export class Stage {
     const { world } = this;
     const orientation = this.orientation;
     const first = previous.phase === "title" && model.phase !== "title";
-    const instant = first || this.options.still;
+    // Nothing moves in a hidden tab, so whatever happens there is simply in place later.
+    const instant = first || this.options.still || this.asleep;
 
     if (model.pack && !previous.pack) world.dealtFor = instant ? DEAL_FINISHED : 0;
 
@@ -130,7 +131,7 @@ export class Stage {
     for (let index = previous.picks.length; index < model.picks.length; index++) {
       const { slot, seat } = model.picks[index]!;
       const place = model.picks.slice(0, index).filter((pick) => pick.seat === seat).length;
-      if (instant || fresh > 2 || this.asleep) settle(world, slot, seat, place);
+      if (instant || fresh > 2) settle(world, slot, seat, place);
       else throwPick(world, model, { slot, seat, index: place }, orientation);
     }
 

@@ -49,3 +49,8 @@ export function clock(seconds: number): string {
   const s = Math.max(0, Math.ceil(seconds));
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
 }
+
+const ORDINALS = ["1st", "2nd", "3rd", "4th", "5th", "6th"];
+
+/** Place in a six-seat race, e.g. 2 → "2nd". */
+export const ordinal = (place: number) => ORDINALS[place - 1] ?? `${place}th`;

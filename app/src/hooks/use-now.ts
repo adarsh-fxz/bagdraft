@@ -2,11 +2,14 @@
 
 import { useEffect, useState } from "react";
 
-/** Current unix time in seconds, updated every `intervalMs`. */
+import { chainNow } from "@/lib/clock";
+
+/** Current unix time in seconds on the chain's clock, updated every `intervalMs`. */
 export function useNow(intervalMs = 250): number {
-  const [now, setNow] = useState(() => Date.now() / 1000);
+  const [now, setNow] = useState(chainNow);
   useEffect(() => {
-    const timer = setInterval(() => setNow(Date.now() / 1000), intervalMs);
+    setNow(chainNow());
+    const timer = setInterval(() => setNow(chainNow()), intervalMs);
     return () => clearInterval(timer);
   }, [intervalMs]);
   return now;

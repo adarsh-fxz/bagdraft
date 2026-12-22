@@ -2,6 +2,8 @@
 
 import { useEffect, useRef } from "react";
 
+import { chainNow } from "@/lib/clock";
+
 import { RaceMusic } from "./race-music";
 import { useSound } from "./store";
 
@@ -18,7 +20,7 @@ export function useRaceMusic(startedAt: number | null): void {
   useEffect(() => {
     if (!context || !audible || startedAt === null) return;
     const music = new RaceMusic(context, useSound.getState().volume);
-    music.start(Date.now() / 1000 - startedAt);
+    music.start(chainNow() - startedAt);
     playing.current = music;
     return () => {
       playing.current = null;

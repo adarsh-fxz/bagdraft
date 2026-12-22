@@ -55,7 +55,7 @@ const STEPS: { title: string; layer: Layer; body: string }[] = [
   {
     title: "The draft",
     layer: "MagicBlock",
-    body: "Everyone picks three tokens in snake order. A Hydra crank calls the room every half second: it picks for bots and for anyone who runs out of time.",
+    body: "Everyone picks three tokens in snake order. A Hydra crank calls the room about once a second: it picks for bots and for anyone who runs out of time.",
   },
   {
     title: "The captain",

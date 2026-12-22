@@ -46,7 +46,7 @@ async function list(layer: string, connection: Connection, room: bigint): Promis
       const label = names || "(redacted)";
       const count = (counts.get(label) ?? 0) + 1;
       counts.set(label, count);
-      // A crank ticks twice a second; a few of them tell the story.
+      // The crank ticks about once a second; a few of them tell the story.
       if (count <= 3) console.log(`${signature}  ${label}`);
     });
     await sleep(100);

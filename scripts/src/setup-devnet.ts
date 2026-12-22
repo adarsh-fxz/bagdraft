@@ -35,7 +35,7 @@ const PARAMS = {
   pickSeconds: 10,
   botPickSeconds: 2,
   fillSeconds: 20,
-  // About half a second at the rollup's current slot rate.
+  // About one second: the rollup makes a slot every 6 to 10 ms.
   tickIntervalSlots: 150,
 };
 

@@ -35,39 +35,33 @@ Solana holds the seats and the money. MagicBlock runs the game. A room moves fro
 and back, and there is no game server in between.
 
 ```mermaid
-flowchart LR
-  subgraph B["Player's browser"]
-    UI["The game<br/>guest wallet, Phantom or Backpack"]
-    KEY["Session key<br/>signs without popups"]
-  end
+flowchart TB
+  P(["Player's browser<br/>guest wallet, Phantom or Backpack"])
 
-  subgraph S["Solana: seats and money"]
+  subgraph S["SOLANA: seats and money"]
     ROOM["Room<br/>six seats, race length"]
-    VAULT[("Room vault<br/>buy-ins, never delegated")]
-    PAY["settle<br/>70% winner, 25% runner-up, 5% house"]
+    VAULT[("Vault<br/>buy-ins, never delegated")]
+    SETTLE["settle<br/>70% winner, 25% runner-up"]
+    VAULT --> SETTLE
   end
 
-  subgraph M["MagicBlock Private Ephemeral Rollup, in a TEE: the game"]
+  subgraph M["MAGICBLOCK: the game, inside a TEE"]
     VRF["VRF<br/>deals 18 tokens and the order"]
-    DRAFT["Snake draft<br/>three picks each"]
-    SEALS[("Sealed captains<br/>unreadable to everyone")]
-    CRANK["Hydra crank<br/>ticks every half second"]
+    DRAFT["Draft<br/>three picks, one sealed captain"]
+    RACE["Race<br/>captains open, bags are scored"]
+    CRANK["Hydra crank<br/>the clock and the bots"]
     ORACLE["Pricing Oracle<br/>36 live token feeds"]
-    SCORE["Race and scoring"]
+    VRF --> DRAFT --> RACE
+    CRANK --> DRAFT
+    CRANK --> RACE
+    ORACLE --> RACE
   end
 
-  UI -->|"create_room, join_room"| ROOM
-  UI -->|"buy-in"| VAULT
-  ROOM ==>|"start_room: delegate"| VRF
-  VRF --> DRAFT
-  KEY -->|"pick"| DRAFT
-  KEY -->|"seal_captain"| SEALS
-  CRANK -->|"runs the clock, picks for bots"| DRAFT
-  CRANK -->|"starts and ends the race"| SCORE
-  ORACLE -->|"prices"| SCORE
-  SEALS -->|"opened at the finish"| SCORE
-  SCORE ==>|"finalize: commit and undelegate"| PAY
-  VAULT --> PAY
+  P -->|"join"| ROOM
+  P -->|"buy in"| VAULT
+  P -->|"pick and seal, no popups"| DRAFT
+  ROOM ==>|"start_room delegates"| VRF
+  RACE ==>|"finalize commits"| SETTLE
 ```
 
 ### One room from start to finish
@@ -225,7 +219,9 @@ Anchor 1.2.2 builds SBPF v3, which needs the Agave 4.5 CLI to deploy to devnet.
 
 Devnet only, with test money, and not audited. Two things to know:
 
-- The race can only end on fresh prices. If a token's feed stopped at the finish and stayed down for
-  more than ten minutes, the crank would run out and that room would need our help to finish.
+- The race ends on fresh prices, and only the room's own crank can end it. If a drafted token's feed
+  stopped at the finish and stayed down for longer than the crank keeps trying (at least ten
+  minutes), that room would stay unpaid until we upgraded the program. A refund for this case is the
+  first thing we would add.
 - Before mainnet it needs an audit, a multisig for upgrades, and geofencing where contests for real
   money are restricted.

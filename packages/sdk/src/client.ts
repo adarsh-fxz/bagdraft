@@ -8,7 +8,7 @@ import {
   type VersionedTransaction,
 } from "@solana/web3.js";
 
-import { type Cluster, DELEGATION_PROGRAM_ID, DEVNET } from "./constants";
+import { type Cluster, DELEGATION_PROGRAM_ID, DEVNET_TEE } from "./constants";
 import type { Bagdraft } from "./idl/bagdraft";
 import idl from "./idl/bagdraft.json";
 import { configPda, crankPda, permissionPda, roomPda, roomVaultPda, sealsPda } from "./pda";
@@ -43,7 +43,7 @@ export class BagdraftClient {
   constructor(
     readonly baseConnection: Connection,
     readonly erConnection: Connection,
-    readonly cluster: Cluster = DEVNET,
+    readonly cluster: Cluster = DEVNET_TEE,
   ) {
     const options = { commitment: "confirmed" as const };
     this.base = new Program(
@@ -155,7 +155,6 @@ export class BagdraftClient {
         room: roomPda(args.roomId),
         seals: sealsPda(roomPda(args.roomId)),
       })
-      .remainingAccounts([{ pubkey: this.cluster.validator, isSigner: false, isWritable: false }])
       .instruction();
   }
 

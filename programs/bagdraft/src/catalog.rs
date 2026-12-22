@@ -189,9 +189,9 @@ pub const CATALOG: [Token; 36] = [
         feed: pubkey!("DVtXxmCXY8YMqrfpiDNRbxmTw8BR6EvMsrrTJ4frLdJ6"),
         tier: 2,
     },
-    // PNUT
+    // NEIRO
     Token {
-        feed: pubkey!("FcSVxrxteaGwZKcrekaZL7uXHSF1cxmzP2MuxCq66nvm"),
+        feed: pubkey!("8huAz7Zqg5DgMXF6pZQRSUSwYsE1Li3pgZoEJ8r1XCfv"),
         tier: 2,
     },
 ];

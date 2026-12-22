@@ -15,7 +15,7 @@ import { Connection, PublicKey } from "@solana/web3.js";
 
 import {
   BagdraftClient,
-  DEVNET,
+  DEVNET_TEE,
   configPda,
   houseVaultPda,
   sendInstructions as send,
@@ -42,8 +42,11 @@ const PARAMS = {
 async function main(): Promise<void> {
   const admin = adminKeypair();
   const faucet = faucetKeypair();
-  const connection = new Connection(process.env.BAGDRAFT_BASE_RPC ?? DEVNET.baseRpc, "confirmed");
-  const client = new BagdraftClient(connection, new Connection(DEVNET.erRpc, "confirmed"));
+  const connection = new Connection(
+    process.env.BAGDRAFT_BASE_RPC ?? DEVNET_TEE.baseRpc,
+    "confirmed",
+  );
+  const client = new BagdraftClient(connection, new Connection(DEVNET_TEE.erRpc, "confirmed"));
 
   let mint: PublicKey;
   if (existsSync(DEPLOYMENT)) {
@@ -52,7 +55,10 @@ async function main(): Promise<void> {
   } else {
     mint = await createMint(connection, admin, faucet.publicKey, null, DECIMALS);
     mkdirSync(dirname(DEPLOYMENT), { recursive: true });
-    writeFileSync(DEPLOYMENT, `${JSON.stringify({ mint: mint.toBase58() }, null, 2)}\n`);
+    writeFileSync(
+      DEPLOYMENT,
+      `${JSON.stringify({ mint: mint.toBase58(), firstRoom: 0 }, null, 2)}\n`,
+    );
     console.log(`mint        ${mint.toBase58()} (created)`);
   }
 

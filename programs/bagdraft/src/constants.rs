@@ -20,8 +20,14 @@ pub const PACK_PER_TIER: usize = PACK_SIZE / TIER_COUNT;
 /// Marks an empty pick or seat slot.
 pub const EMPTY: u8 = u8::MAX;
 
-/// Largest accepted gap between an oracle publish time and the rollup clock.
-pub const MAX_PRICE_AGE_SECONDS: i64 = 10;
+/// MagicBlock's TEE rollup validator, which every room is delegated to. It is fixed here
+/// because anyone may start a full room: a caller who chose the validator could run the
+/// draft themselves, and only a TEE keeps the sealed captains private.
+pub const TEE_VALIDATOR: Pubkey = pubkey!("MTEWGuqxUpYZGFJQcp8tLN7x5v9BSeoFHYWQQ3n3xzo");
+
+/// Largest accepted gap between an oracle publish time and the rollup clock. Feeds publish
+/// every second, so an older price means that the feed has stopped.
+pub const MAX_PRICE_AGE_SECONDS: i64 = 3;
 
 /// Scores are bag returns in parts per million (10_000 ppm = 1%).
 pub const SCORE_SCALE: i128 = 1_000_000;
@@ -31,8 +37,9 @@ pub const BPS: u64 = 10_000;
 pub const WINNER_SHARE_BPS: u64 = 7_000;
 pub const RUNNER_UP_SHARE_BPS: u64 = 2_500;
 
+/// Races last one to ten minutes, well inside the hour that a session key is valid.
 pub const MIN_MATCH_SECONDS: u32 = 60;
-pub const MAX_MATCH_SECONDS: u32 = 86_400;
+pub const MAX_MATCH_SECONDS: u32 = 600;
 
 /// Seconds after the last pick for sealing a captain before the opening bell.
 pub const CAPTAIN_LOCK_SECONDS: i64 = 10;

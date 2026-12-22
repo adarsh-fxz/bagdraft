@@ -454,7 +454,7 @@ fn six_seat_room_pays_out_exactly() {
     game.send(Base, &[&player_a, &session], &[open_session]);
 
     // Base: the room and its seals move to the rollup validator.
-    let mut start = Instruction {
+    let start = Instruction {
         program_id: bagdraft::ID,
         accounts: accounts::StartRoom {
             payer: admin.pubkey(),
@@ -479,10 +479,6 @@ fn six_seat_room_pays_out_exactly() {
         .to_account_metas(None),
         data: instruction::StartRoom { room_id: 0 }.data(),
     };
-    start.accounts.push(AccountMeta::new_readonly(
-        game.svm.validator_identity(),
-        false,
-    ));
     game.send(Base, &[&admin], &[start]);
     assert_eq!(
         game.svm.get_account_for(Base, &game.room).unwrap().owner,

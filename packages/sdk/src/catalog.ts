@@ -69,5 +69,5 @@ export const CATALOG: readonly CatalogToken[] = [
   { symbol: "BOME", name: "Book of Meme", tier: Tier.Meme, lazerId: 81, exponent: -8 },
   { symbol: "FLOKI", name: "Floki", tier: Tier.Meme, lazerId: 49, exponent: -10 },
   { symbol: "SHIB", name: "Shiba Inu", tier: Tier.Meme, lazerId: 20, exponent: -10 },
-  { symbol: "PNUT", name: "Peanut the Squirrel", tier: Tier.Meme, lazerId: 77, exponent: -8 },
+  { symbol: "NEIRO", name: "Neiro", tier: Tier.Meme, lazerId: 5, exponent: -10 },
 ];

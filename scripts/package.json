@@ -7,6 +7,7 @@
     "typecheck": "tsc --noEmit",
     "gen:catalog": "tsx src/gen-catalog.ts",
     "check:feeds": "tsx src/check-feeds.ts",
+    "check:noise": "tsx src/feed-noise.ts",
     "setup:devnet": "tsx src/setup-devnet.ts",
     "smoke": "tsx src/smoke.ts",
     "check:tee": "tsx src/check-tee.ts"

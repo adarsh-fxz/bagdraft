@@ -37,7 +37,7 @@ const COINGECKO_IDS = [
   "book-of-meme",
   "floki",
   "shiba-inu",
-  "peanut-the-squirrel",
+  "neiro-3",
 ] as const;
 
 const HOURS = 24;

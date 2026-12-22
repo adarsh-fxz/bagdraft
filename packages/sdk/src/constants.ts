@@ -35,27 +35,15 @@ export interface Cluster {
   baseRpc: string;
   erRpc: string;
   erWs: string;
-  /** Identity of the rollup validator rooms are delegated to. */
-  validator: PublicKey;
 }
 
-/** Devnet on MagicBlock's public rollup. */
-export const DEVNET: Cluster = {
-  name: "devnet",
-  baseRpc: "https://rpc.magicblock.app/devnet",
-  erRpc: "https://devnet-as.magicblock.app",
-  erWs: "wss://devnet-as.magicblock.app",
-  validator: new PublicKey("MAS1Dt9qreoRMQ14YQuhg8UTZMMzDdKhmkZMECCzk57"),
-};
-
 /**
- * Devnet on MagicBlock's TEE rollup (Private Ephemeral Rollup). Reads need an auth token
- * signed by the reader's key; see `teeConnection` in the app.
+ * Devnet on MagicBlock's TEE rollup (Private Ephemeral Rollup), where the program sends
+ * every room. Reads need an auth token signed by the reader's key; see `teeConnection`.
  */
 export const DEVNET_TEE: Cluster = {
   name: "devnet",
   baseRpc: "https://rpc.magicblock.app/devnet",
   erRpc: "https://devnet-tee.magicblock.app",
   erWs: "wss://devnet-tee.magicblock.app",
-  validator: new PublicKey("MTEWGuqxUpYZGFJQcp8tLN7x5v9BSeoFHYWQQ3n3xzo"),
 };

@@ -1,0 +1,108 @@
+"use client";
+
+import {
+  ABANDON_SECONDS,
+  type ConfigAccount,
+  type RoomSnapshot,
+  SEATS,
+  toBigInt,
+} from "@bagdraft/sdk";
+
+import { Button } from "@/components/ui/button";
+import { CheckIcon, LinkIcon } from "@/components/ui/icons";
+import { useAction } from "@/hooks/use-action";
+import { useCopy } from "@/hooks/use-copy";
+import { useNow } from "@/hooks/use-now";
+import { client } from "@/lib/chain";
+import { usd } from "@/lib/format";
+import type { Game } from "@/lib/game";
+import { fillWithBots, joinRoom } from "@/lib/rooms";
+import { type Player, sendAsOwner } from "@/lib/wallet";
+
+interface LobbyPanelProps {
+  room: RoomSnapshot;
+  game: Game;
+  config: ConfigAccount | null;
+  player: Player | null;
+}
+
+/** Seats filling up. Anyone can join; the host can seat bots or call the room off. */
+export function LobbyPanel({ room, game, config, player }: LobbyPanelProps) {
+  const { account } = room;
+  const now = useNow(1_000);
+  const { busy, error, run } = useAction<"join" | "bots" | "cancel">();
+  const { copied, copy } = useCopy();
+
+  const seated = game.me !== null;
+  const hosting = player !== null && account.creator.equals(player.authority);
+  const botsOpenIn = Math.ceil(Number(toBigInt(account.fillDeadline)) - now);
+  const canFill = hosting || botsOpenIn <= 0;
+  const canCancel = hosting || (seated && botsOpenIn + ABANDON_SECONDS <= 0);
+  const taken = account.seatCount;
+
+  const cancel = async () => {
+    if (!player || !config) return;
+    await sendAsOwner([await client.refundIx({ caller: player.authority, room, config })]);
+  };
+
+  return (
+    <section className="absolute top-45 left-10 w-80 rounded-2xl bg-board p-6 shadow-panel portrait:inset-x-3 portrait:top-120 portrait:w-auto portrait:p-4">
+      <h2 className="font-display text-3xl font-extrabold portrait:text-2xl">
+        {taken} of {SEATS} sleds taken
+      </h2>
+      <p className="mt-2 text-base text-pretty text-mute portrait:text-sm">
+        {seated
+          ? `Your ${usd(toBigInt(account.buyIn))} is in. The draft starts when all six sleds are taken.`
+          : `Joining costs ${usd(toBigInt(account.buyIn))} in test dollars, which we give you.`}
+      </p>
+
+      <div className="mt-5 flex flex-col gap-2.5 portrait:mt-3 portrait:grid portrait:grid-cols-2 portrait:gap-2">
+        {!seated && (
+          <Button
+            onClick={() =>
+              run("join", () => joinRoom(room.id), "You did not get a seat. Try again.")
+            }
+            disabled={!player || busy !== null}
+          >
+            {busy === "join" ? "Joining…" : "Take a sled"}
+          </Button>
+        )}
+        {(seated || canFill) && (
+          <Button
+            variant={seated && canFill ? "primary" : "raised"}
+            onClick={() =>
+              run("bots", () => fillWithBots(room.id), "The bots did not sit down. Try again.")
+            }
+            disabled={!player || !canFill || busy !== null}
+          >
+            {busy === "bots"
+              ? "Seating bots…"
+              : canFill
+                ? "Start with bots"
+                : `Bots can join in ${botsOpenIn}s`}
+          </Button>
+        )}
+        <Button variant="raised" onClick={() => copy(window.location.href)}>
+          {copied ? <CheckIcon /> : <LinkIcon />}
+          {copied ? "Link copied" : "Invite friends"}
+        </Button>
+      </div>
+
+      {canCancel && (
+        <button
+          type="button"
+          onClick={() => run("cancel", cancel, "The room was not cancelled. Try again.")}
+          disabled={busy !== null || !config}
+          className="mt-4 text-sm text-mute underline underline-offset-4 hover:text-chalk portrait:mt-3"
+        >
+          {busy === "cancel" ? "Refunding everyone…" : "Cancel and refund everyone"}
+        </button>
+      )}
+      {error && (
+        <p role="alert" className="mt-4 text-sm text-loss portrait:mt-3">
+          {error}
+        </p>
+      )}
+    </section>
+  );
+}

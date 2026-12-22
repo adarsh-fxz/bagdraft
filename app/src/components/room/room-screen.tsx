@@ -117,16 +117,12 @@ export function RoomScreen({ id, days: daysFromServer }: RoomScreenProps) {
   const throwSnowball = useCallback((seat: number) => scene.current?.toss(seat), []);
 
   const holdsSeat = game !== null && game.me !== null && !finished && game.state !== "cancelled";
+  const finding = game === null && error === null;
+  const walletMode = holdsSeat ? "playing" : finding ? "finding" : "free";
 
   return (
     <Scene model={model} ref={scene}>
-      <TopBar
-        crowded={live}
-        onLight={finished}
-        walletLocked={
-          holdsSeat ? "You hold a sled in this room. Switch wallets after the race." : null
-        }
-      >
+      <TopBar crowded={live} onLight={finished} walletMode={walletMode}>
         {game && (
           <span className="flex h-11 items-center gap-1.75 rounded-full bg-board px-4.5 text-base text-mute portrait:px-3.5 portrait:text-sm">
             Pot <span className="tabular font-bold text-gold">{usd(game.pot)}</span>

@@ -17,7 +17,8 @@ interface WalletMenuProps {
   balances: Balances | null;
   expired: boolean;
   now: number;
-  locked: string | null;
+  /** Holding a seat, which ties the player to this wallet until the race is over. */
+  playing: boolean;
   onFunded: () => Promise<void>;
   onClose: () => void;
 }
@@ -26,7 +27,7 @@ const TEXT_BUTTON =
   "text-mute underline decoration-line underline-offset-4 hover:text-chalk disabled:no-underline";
 
 export function WalletMenu(props: WalletMenuProps) {
-  const { id, player, balances, locked, onFunded } = props;
+  const { id, player, balances, onFunded } = props;
   const { linked, status, error } = useWallet();
   const { busy, error: fundingError, run } = useAction<"fund">();
   const { copied, copy } = useCopy();
@@ -47,7 +48,7 @@ export function WalletMenu(props: WalletMenuProps) {
       id={id}
       className="absolute top-full right-0 z-30 mt-3 w-80 max-w-[calc(100vw-2rem)] rounded-2xl bg-board p-5 text-sm shadow-panel ring-1 ring-line"
     >
-      {linked ? <LinkedWallet {...props} /> : <ConnectOptions locked={locked} />}
+      {linked ? <LinkedWallet {...props} /> : <ConnectOptions />}
 
       {status && (
         <p aria-live="polite" className="mt-4 text-gold">
@@ -94,7 +95,7 @@ export function WalletMenu(props: WalletMenuProps) {
   );
 }
 
-function LinkedWallet({ player, expired, now, locked, onClose }: WalletMenuProps) {
+function LinkedWallet({ player, expired, now, playing, onClose }: WalletMenuProps) {
   const { linked, status, renew, disconnect } = useWallet();
   if (!linked) return null;
   const secondsLeft = Math.min(SESSION_SECONDS, (player.sessionEnds ?? now) - now);
@@ -125,7 +126,7 @@ function LinkedWallet({ player, expired, now, locked, onClose }: WalletMenuProps
           size="sm"
           variant="raised"
           className="flex-1 px-2!"
-          disabled={status !== null || locked !== null}
+          disabled={status !== null || playing}
           onClick={() => {
             disconnect();
             onClose();
@@ -134,12 +135,16 @@ function LinkedWallet({ player, expired, now, locked, onClose }: WalletMenuProps
           Disconnect
         </Button>
       </div>
-      {locked && <p className="mt-3 text-mute">{locked}</p>}
+      {playing && (
+        <p className="mt-3 text-mute">
+          You hold a sled in this room. Switch wallets after the race.
+        </p>
+      )}
     </>
   );
 }
 
-function ConnectOptions({ locked }: { locked: string | null }) {
+function ConnectOptions() {
   const { status, connect } = useWallet();
   const wallets = useInstalledWallets();
 
@@ -147,23 +152,20 @@ function ConnectOptions({ locked }: { locked: string | null }) {
     <>
       <p className="text-base font-bold">Connect a wallet</p>
       <p className="mt-1 text-mute">
-        {locked ??
-          "Approve once and play for an hour without popups. You can also play as a guest."}
+        Approve once and play for an hour without popups. You can also play as a guest.
       </p>
-      {!locked && (
-        <ul className="mt-4 flex flex-col gap-2">
-          {wallets.map((wallet) => (
-            <li key={wallet.name}>
-              <WalletOption
-                wallet={wallet}
-                disabled={status !== null}
-                onChoose={() => void connect(wallet)}
-              />
-            </li>
-          ))}
-          {wallets.length === 0 && <GetWallet />}
-        </ul>
-      )}
+      <ul className="mt-4 flex flex-col gap-2">
+        {wallets.map((wallet) => (
+          <li key={wallet.name}>
+            <WalletOption
+              wallet={wallet}
+              disabled={status !== null}
+              onChoose={() => void connect(wallet)}
+            />
+          </li>
+        ))}
+        {wallets.length === 0 && <GetWallet />}
+      </ul>
     </>
   );
 }

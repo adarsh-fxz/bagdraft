@@ -10,16 +10,19 @@ import { sessionLive, useWallet } from "@/lib/wallet";
 
 import { WalletMenu } from "./wallet-menu";
 
+/** `playing` while the player holds a seat, `finding` until we know whether they do. */
+export type WalletMode = "free" | "finding" | "playing";
+
 interface WalletButtonProps {
-  /** Why the wallet cannot be switched right now, such as holding a seat in a race. */
-  locked?: string | null;
+  mode?: WalletMode;
 }
 
 /**
  * "Connect wallet" for guests; the linked wallet and its balance once connected. Guests
- * play with a key kept in this browser, so connecting is never required.
+ * play with a key kept in this browser, so connecting is never required. A guest who holds a
+ * seat cannot switch to a wallet, so they see who they are playing as instead.
  */
-export function WalletButton({ locked = null }: WalletButtonProps) {
+export function WalletButton({ mode = "free" }: WalletButtonProps) {
   const { player, linked, status, error, load } = useWallet();
   const { balances, refresh } = useBalances(player?.authority ?? null);
   const now = useNow(15_000);
@@ -36,6 +39,8 @@ export function WalletButton({ locked = null }: WalletButtonProps) {
   }, [error]);
 
   if (!player) return <div className="h-11 w-32 rounded-full bg-board" aria-hidden />;
+  if (!linked && mode === "finding") return null;
+  if (!linked && mode === "playing") return <GuestLabel />;
 
   const expired = !sessionLive(player, now);
 
@@ -79,11 +84,20 @@ export function WalletButton({ locked = null }: WalletButtonProps) {
           balances={balances}
           expired={expired}
           now={now}
-          locked={locked}
+          playing={mode === "playing"}
           onFunded={refresh}
           onClose={close}
         />
       )}
     </div>
+  );
+}
+
+function GuestLabel() {
+  return (
+    <p className="flex h-11 items-center rounded-full bg-board px-4 text-sm font-semibold whitespace-nowrap text-mute max-sm:px-3.5">
+      <span className="max-sm:hidden">Playing as guest</span>
+      <span className="sm:hidden">Guest</span>
+    </p>
   );
 }

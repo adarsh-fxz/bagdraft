@@ -56,6 +56,6 @@ export function useOpenRoom() {
 
   const playNow = useCallback(() => open(QUICK_MATCH_SECONDS, true), [open]);
 
-  const notice = slow ? "Solana is slower than usual. Still opening your room." : null;
+  const notice = slow ? "This is taking longer than usual. Still opening your room." : null;
   return { open, playNow, opening, notice, error };
 }

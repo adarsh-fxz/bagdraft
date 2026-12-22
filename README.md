@@ -170,7 +170,7 @@ and the money transactions, and the session key signed every pick and the captai
 | Game rules                          | `cargo test -p bagdraft`                | The deal, snake order, auto-picks, captains, scores, ties and payouts                                                                                                                |
 | A full room on both layers, offline | `pnpm test:magicsvm`                    | Two humans and four bots: delegation, VRF, the crank, a session key, a timed-out player and a sealed captain that decides the winner. It ends with an empty vault, exact to the unit |
 | A full room on devnet               | `pnpm --filter @bagdraft/scripts smoke` | The whole lifecycle with the secrecy checks above                                                                                                                                    |
-| Client and interface                | `pnpm test`                             | The SDK mirrors the program's rules; physics, race track, wallets and charts                                                                                                         |
+| Client and interface                | `pnpm test`                             | The SDK mirrors the program's rules; physics, race track, wallets, charts, faucet limits, and many players opening rooms at once                                                     |
 
 ## Devnet
 

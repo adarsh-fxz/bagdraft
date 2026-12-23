@@ -33,7 +33,12 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="en" className={`${mona.variable} ${figures.variable}`}>
+    // Next.js reads the attribute: a new page starts at its top without scrolling there.
+    <html
+      lang="en"
+      data-scroll-behavior="smooth"
+      className={`${mona.variable} ${figures.variable}`}
+    >
       <body>
         {children}
         <ConnectDialog />

@@ -48,6 +48,12 @@
     -webkit-font-smoothing: antialiased;
   }
 
+  @media (prefers-reduced-motion: no-preference) {
+    html {
+      scroll-behavior: smooth;
+    }
+  }
+
   body {
     min-height: 100dvh;
   }
@@ -141,6 +147,11 @@
   /* The background art. The title art is darkened on the side that carries the words. */
   .scene-plate {
     --shade: linear-gradient(transparent, transparent);
+    /*
+     * A window taller than the art sees its top edge, which melts into the scene's sky. The
+     * sky's colour painted over it looks the same as a mask, but costs nothing per frame.
+     */
+    --melt: linear-gradient(#0a1c3a, rgb(10 28 58 / 0) calc(var(--u) * 10));
     position: absolute;
     left: 50%;
     bottom: 0;
@@ -148,10 +159,9 @@
     aspect-ratio: 200 / 112;
     transform: translateX(-50%);
     background:
+      var(--melt),
       var(--shade),
       var(--art) center bottom / cover no-repeat;
-    /* A window taller than the art sees its top edge, which melts into the scene's sky. */
-    mask-image: linear-gradient(transparent, #000 calc(var(--u) * 10));
   }
 
   .scene-plate[data-plate="title"] {
@@ -204,7 +214,7 @@
     }
     .scene-plate[data-plate="dawn"] {
       bottom: calc(var(--u) * 15);
-      mask-image: linear-gradient(0deg, transparent, #000 12%);
+      --melt: linear-gradient(0deg, #b9bac1, rgb(185 186 193 / 0) 12%);
     }
     .scene:has(.scene-plate[data-plate="dawn"]) {
       background: #b9bac1;
@@ -238,11 +248,24 @@
 }
 
 @layer components {
-  /* The game's own night, far in the background of the reading pages. */
+  /*
+   * The game's own night, far in the background of the reading pages. It is a layer of its
+   * own: with a fixed background image the browser redraws the whole page on every scroll.
+   */
   .site-night {
-    background:
-      linear-gradient(rgb(10 22 40 / 0.9), rgb(10 22 40 / 0.94)),
-      url("/scene/tree.webp") center / cover fixed;
+    isolation: isolate;
+
+    &::before {
+      content: "";
+      position: fixed;
+      inset: 0 0 auto;
+      z-index: -1;
+      height: 100lvh;
+      background:
+        linear-gradient(rgb(10 22 40 / 0.9), rgb(10 22 40 / 0.94)),
+        url("/scene/tree.webp") center / cover;
+      will-change: transform;
+    }
   }
 }
 

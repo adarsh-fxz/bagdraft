@@ -1,6 +1,7 @@
 import { enter, newCelebration } from "./celebrate";
 import { type Orientation, orientationNow } from "./layout";
 import { EMPTY_SCENE, type SceneModel, type ScenePhase } from "./model";
+import { Pacer } from "./pacer";
 import { paintGifts } from "./paint/gifts";
 import { paintPodium } from "./paint/podium";
 import { paintRace } from "./paint/race";
@@ -22,19 +23,18 @@ import { START, raceScaleFor } from "./track";
 import { type Frame, type View, createView } from "./view";
 import { DEAL_FINISHED, type World, newWorld, settle } from "./world";
 
-/** Physics runs at this fixed rate on every screen, so motion never depends on it. */
-const STEP = 1 / 120;
+/** The longest step the physics takes at once. */
+const MAX_STEP = 1 / 120;
+/** The longest time one frame catches up with. */
 const MAX_CATCH_UP = 0.1;
-/** Frame budgets: fluid while something moves, slower while only lights and snow do. */
-const BUSY_FRAME_MS = 15;
-const AMBIENT_FRAME_MS = 31;
 /** More canvas pixels than this cost time without looking sharper. */
 const MAX_PIXELS = 2.6e6;
 const MAX_DENSITY = 2;
-/** Frames this slow, this many times in a row, lower the canvas resolution. */
-const SLOW_FRAME_MS = 26;
-const SLOW_FRAMES = 40;
+/** A device that cannot keep up gets a canvas with fewer pixels, down to this share. */
 const MIN_QUALITY = 0.5;
+const LESS_QUALITY = 0.75;
+/** No screen refreshes this slowly by itself. */
+const SLOW_PACE_MS = 24;
 const SOUND_GAP_MS = 70;
 const REVENGE_MS = 1_100;
 
@@ -55,6 +55,9 @@ const SPRITES: Record<ScenePhase, readonly SpriteName[]> = {
   podium: ["ornaments", "sleds", "sledFront"],
 };
 
+/** How many physics steps a frame takes: as few as keep each one short enough. */
+const stepsFor = (seconds: number) => Math.max(1, Math.ceil(seconds / MAX_STEP - 0.05));
+
 export interface StageOptions {
   play: (sound: SceneSound) => void;
   /** Skips all motion for players who ask their system for less of it. */
@@ -74,11 +77,11 @@ export class Stage {
   private view: View | null = null;
   private font = "sans-serif";
   private frame = 0;
-  private lastTick = 0;
-  private lastPaint = 0;
-  private pending = 0;
-  private slowFrames = 0;
+  private readonly pacer = new Pacer();
   private quality = 1;
+  /** How far apart frames were when the canvas first lost pixels. */
+  private slowPace: number | null = null;
+  private keepQuality = false;
   private lastSound = 0;
   private revenge: ReturnType<typeof setTimeout> | null = null;
 
@@ -106,7 +109,8 @@ export class Stage {
     this.model = model;
     this.sprites.request(SPRITES[model.phase]);
     this.follow(previous, model);
-    this.refresh();
+    // The running loop draws the change in its own rhythm; a new screen cannot wait for it.
+    if (!this.frame || model.phase !== previous.phase) this.refresh();
   }
 
   /** The viewer throws a snowball at a rival. */
@@ -242,7 +246,7 @@ export class Stage {
 
   private readonly wake = (): void => {
     if (this.frame || this.options.still || this.asleep) return;
-    this.lastTick = 0;
+    this.pacer.restart();
     // The ground stood still while the tab was hidden, but the race clock did not.
     clearFinish(this.world);
     this.frame = requestAnimationFrame(this.tick);
@@ -251,30 +255,46 @@ export class Stage {
   private readonly tick = (now: number): void => {
     this.frame = 0;
     if (this.asleep) return;
-    const elapsed = this.lastTick ? now - this.lastTick : 16;
-    this.lastTick = now;
-    this.welcomeWinner();
-    this.pending = Math.min(MAX_CATCH_UP, this.pending + elapsed / 1000);
-    while (this.pending >= STEP) {
-      step(this.world, this.model, this.orientation, STEP, this.play, this.onHit);
-      this.pending -= STEP;
-    }
-    const busy = isBusy(this.world, this.model);
-    if (now - this.lastPaint >= (busy ? BUSY_FRAME_MS : AMBIENT_FRAME_MS)) {
-      this.lastPaint = now;
-      this.paint();
-    }
-    if (busy) this.watchSpeed(elapsed);
     this.frame = requestAnimationFrame(this.tick);
+    const elapsed = this.pacer.tick(now, isBusy(this.world, this.model));
+    if (elapsed === null) return;
+    this.welcomeWinner();
+    this.advance(Math.min(MAX_CATCH_UP, elapsed / 1000));
+    this.paint();
+    if (this.pacer.overloaded) this.relieve();
   };
 
-  /** Lowers the canvas resolution on devices that cannot keep up. */
-  private watchSpeed(elapsed: number): void {
-    this.slowFrames = elapsed > SLOW_FRAME_MS ? this.slowFrames + 1 : 0;
-    if (this.slowFrames < SLOW_FRAMES || this.quality <= MIN_QUALITY) return;
-    this.slowFrames = 0;
-    this.quality = Math.max(MIN_QUALITY, this.quality * 0.75);
+  /**
+   * Moves the world on by exactly the time between two frames. Whole fixed steps would
+   * leave a remainder that differs from frame to frame, and the track would judder.
+   */
+  private advance(seconds: number): void {
+    const steps = stepsFor(seconds);
+    for (let done = 0; done < steps; done++) {
+      step(this.world, this.model, this.orientation, seconds / steps, this.play, this.onHit);
+    }
+  }
+
+  /**
+   * Lowers the canvas resolution on devices that cannot keep up. If the pace stays as slow
+   * with far fewer pixels, something else sets it, such as a laptop that saves power, and
+   * the picture gets its sharpness back.
+   */
+  private relieve(): void {
+    const { pacer } = this;
+    pacer.overloaded = false;
+    if (this.keepQuality) return;
+    this.slowPace ??= pacer.refresh;
+    if (this.quality > MIN_QUALITY) {
+      this.quality = Math.max(MIN_QUALITY, this.quality * LESS_QUALITY);
+    } else if (pacer.refresh > SLOW_PACE_MS && pacer.refresh > 0.9 * this.slowPace) {
+      this.keepQuality = true;
+      this.quality = 1;
+    } else {
+      return;
+    }
     this.resize();
+    pacer.restart();
   }
 
   private paint(): void {

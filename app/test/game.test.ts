@@ -5,7 +5,7 @@ import { percentAxis, smoothPath } from "../src/lib/chart";
 import { ago, duration, price } from "../src/lib/format";
 import { finalRanking, racePrices, ranking } from "../src/lib/game";
 import { priceLine } from "../src/lib/price-line";
-import { addSample, calm, endWith, newHistory, trailOf } from "../src/lib/race-history";
+import { addSample, calm, calmStep, endWith, newHistory, trailOf } from "../src/lib/race-history";
 import { type SceneView, sceneModel } from "../src/components/room/scene-model";
 
 describe("charts", () => {
@@ -82,10 +82,37 @@ describe("race history", () => {
 
   it("keeps the first and the latest value exact when it calms a line", () => {
     const run = Array.from({ length: 23 }, (_, at) => [at, at % 2] as const);
-    const points = calm(run);
+    const points = calm(run, 4);
     expect(points[0]).toEqual(run[0]);
     expect(points.at(-1)).toEqual(run.at(-1));
     expect(points.length).toBeLessThan(run.length);
+  });
+});
+
+describe("a calm race line", () => {
+  const samples = (count: number) =>
+    Array.from({ length: count }, (_, at) => [at, Math.sin(at * 1.3) + at / 50] as const);
+
+  it("has about as many points in a long race as in a short one", () => {
+    for (const [seconds, count] of [
+      [60, 60],
+      [120, 120],
+      [300, 240],
+      [600, 240],
+    ] as const) {
+      const points = calm(samples(count), calmStep(seconds));
+      expect(points.length).toBeGreaterThanOrEqual(14);
+      expect(points.length).toBeLessThanOrEqual(26);
+    }
+  });
+
+  it("does not move what it has already drawn when a new price comes in", () => {
+    const step = calmStep(600);
+    for (let count = 30; count < 200; count++) {
+      const before = calm(samples(count), step).slice(0, -1);
+      const after = calm(samples(count + 1), step);
+      expect(after.slice(0, before.length)).toEqual(before);
+    }
   });
 });
 

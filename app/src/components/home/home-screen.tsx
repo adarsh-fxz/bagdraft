@@ -7,10 +7,20 @@ import { TopBar } from "@/components/game/top-bar";
 import { Button, buttonStyle } from "@/components/ui/button";
 import { useOpenRoom } from "@/hooks/use-open-room";
 import { PRIZES } from "@/lib/rooms";
+import { PORTRAIT_QUERY } from "@/scene/layout";
 import { EMPTY_SCENE } from "@/scene/model";
 import { Scene } from "@/scene/scene";
 
 import { HowPanel } from "./how-panel";
+
+/** Art of the draft, fetched while the visitor reads, so that a room opens without a wait. */
+const NEXT_ART = [
+  { href: "/scene/tree.webp", media: `not all and ${PORTRAIT_QUERY}` },
+  { href: "/scene/tree-portrait.webp", media: PORTRAIT_QUERY },
+  { href: "/scene/ornaments.webp" },
+  { href: "/scene/sleds.webp" },
+  { href: "/scene/sled-front.webp" },
+];
 
 export function HomeScreen() {
   const { playNow, opening, notice, error } = useOpenRoom();
@@ -19,6 +29,9 @@ export function HomeScreen() {
 
   return (
     <Scene model={EMPTY_SCENE}>
+      {NEXT_ART.map((art) => (
+        <link key={art.href} rel="prefetch" as="image" {...art} />
+      ))}
       <TopBar>
         <button
           type="button"

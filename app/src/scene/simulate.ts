@@ -41,6 +41,8 @@ const FLARE_SECONDS = 2;
 const ARRIVAL_DISTANCE = 46;
 const HARD_IMPACT = 450;
 const SOFT_IMPACT = 110;
+/** How quickly the race zooms to a new spread of the field, per second. */
+const ZOOM_RATE = 1.8;
 
 /** On a phone only one bag is on screen; the other seats are rows of slots. */
 export const heroSeat = (model: SceneModel) => model.me ?? 0;
@@ -190,7 +192,9 @@ export function stepRace(
   const roughness = world.groundSpeed / TRACK_SPEED;
   const scale = raceScaleFor(model.totals, orientation);
   world.raceScale =
-    world.raceScale === null ? scale : world.raceScale + (scale - world.raceScale) * 0.015;
+    world.raceScale === null
+      ? scale
+      : world.raceScale + (scale - world.raceScale) * (1 - Math.exp(-ZOOM_RATE * dt));
 
   model.names.forEach((_, seat) => {
     const sled = world.sleds[seat]!;

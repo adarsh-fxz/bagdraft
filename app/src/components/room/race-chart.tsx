@@ -3,7 +3,7 @@ import { useMemo } from "react";
 
 import { type ChartPoint, percentAxis, smoothPath } from "@/lib/chart";
 import { duration } from "@/lib/format";
-import { type RaceSample, calm, sampleInterval, trailOf } from "@/lib/race-history";
+import { type RaceSample, calm, calmStep, sampleInterval, trailOf } from "@/lib/race-history";
 import { tickLabel } from "@/scene/track";
 
 /** Hat colours of the six drivers, so that a line and its sled match. */
@@ -33,12 +33,13 @@ export function RaceChart({ history, matchSeconds, hero, summary }: RaceChartPro
     const place = (points: readonly ChartPoint[]): ChartPoint[] =>
       points.map(([at, value]) => [x(at), y(value)]);
     const interval = sampleInterval(matchSeconds);
+    const step = calmStep(matchSeconds);
 
     const lines = Array.from({ length: SEATS }, (_, seat) => {
       const { watched, gaps } = trailOf(history, seat, interval);
       return {
         seat,
-        watched: watched.map((run) => smoothPath(place(calm(run)))).join(""),
+        watched: watched.map((run) => smoothPath(place(calm(run, step)))).join(""),
         gaps: gaps.map((gap) => smoothPath(place(gap))).join(""),
       };
     }).sort((a, b) => Number(a.seat === hero) - Number(b.seat === hero));

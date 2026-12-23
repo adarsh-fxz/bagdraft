@@ -71,24 +71,29 @@ export function trailOf(history: readonly RaceSample[], seat: number, interval: 
   return trail;
 }
 
-const SMOOTH_STEP = 4;
+/** A line has about this many points at most, so a long race looks as calm as a short one. */
+const CALM_POINTS = 24;
+const MIN_STEP = 4;
+
+/** How many samples become one point of the line. */
+export const calmStep = (matchSeconds: number) =>
+  Math.max(MIN_STEP, Math.round(matchSeconds / sampleInterval(matchSeconds) / CALM_POINTS));
 
 /**
- * Thins a run and averages neighbours, so that single price ticks do not make the line
- * jagged. Its two ends stay exact.
+ * Thins a run to every `step`th sample and averages the samples around it, so that single
+ * price ticks do not make the line jagged. Its two ends stay exact. Points are counted from
+ * the start: what has been drawn stays where it is while the race goes on.
  */
-export function calm(run: readonly ChartPoint[]): ChartPoint[] {
-  if (run.length <= 2) return [...run];
+export function calm(run: readonly ChartPoint[], step: number): ChartPoint[] {
   const last = run.length - 1;
-  const points: ChartPoint[] = [];
-  for (let index = last; index > 0; index -= SMOOTH_STEP) {
-    if (index === last) {
-      points.unshift(run[index]!);
-      continue;
-    }
-    const mean = (run[index - 1]![1] + run[index]![1] + run[index + 1]![1]) / 3;
-    points.unshift([run[index]![0], mean]);
+  if (last < 2) return [...run];
+  const reach = Math.floor(step / 2);
+  const points: ChartPoint[] = [run[0]!];
+  for (let index = step; index + reach < last; index += step) {
+    const around = run.slice(index - reach, index + reach + 1);
+    const mean = around.reduce((sum, [, value]) => sum + value, 0) / around.length;
+    points.push([run[index]![0], mean]);
   }
-  points.unshift(run[0]!);
+  points.push(run[last]!);
   return points;
 }

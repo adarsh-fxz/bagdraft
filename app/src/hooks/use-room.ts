@@ -27,6 +27,10 @@ const STATE_ORDER: readonly RoomStateName[] = [
 const progress = ({ account }: RoomSnapshot) =>
   STATE_ORDER.indexOf(roomState(account)) * 1_000 + account.pickNo * 10 + account.seatCount;
 
+/** Most polls bring nothing new, and drawing the whole screen again for them costs frames. */
+const isSame = (a: RoomSnapshot, b: RoomSnapshot) =>
+  a.delegated === b.delegated && JSON.stringify(a.account) === JSON.stringify(b.account);
+
 /**
  * Live room state from whichever layer owns it. Polls, and while the room is on the
  * rollup also subscribes to it, so picks show up as soon as they land. Rollup reads
@@ -49,8 +53,9 @@ export function useRoom(id: bigint) {
       const turn = Number(toBigInt(next.account.turnStartedAt));
       if (turn !== Number(toBigInt(previous.room.account.turnStartedAt))) observeChainTime(turn);
     }
-    latest.current = { room: next, seenAt };
-    setRoom(next);
+    const unchanged = previous !== null && isSame(previous.room, next);
+    latest.current = { room: unchanged ? previous.room : next, seenAt };
+    if (!unchanged) setRoom(next);
   }, []);
 
   useEffect(() => {

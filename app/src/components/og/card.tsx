@@ -30,6 +30,10 @@ async function dataUrl(file: string): Promise<string> {
 export const loadFace = (seat: number) => dataUrl(`faces/${seat}.png`);
 export const loadOrnament = (token: number) => dataUrl(`ornaments/${token}.png`);
 
+/** Darkens the side of the night scene that carries the words, as the landing page does. */
+const NIGHT_SHADE =
+  "linear-gradient(90deg, rgba(7, 20, 42, 0.92) 0%, rgba(7, 20, 42, 0.78) 34%, rgba(7, 20, 42, 0) 62%)";
+
 interface ShareCardOptions {
   /** For a picture that can never change: the site's edge keeps it until the next deploy. */
   final?: boolean;
@@ -68,6 +72,18 @@ export async function shareCard(
         height={OG_SIZE.height}
         style={{ position: "absolute", left: 0, top: 0 }}
       />
+      {scene === "title" && (
+        <div
+          style={{
+            display: "flex",
+            position: "absolute",
+            left: 0,
+            top: 0,
+            ...OG_SIZE,
+            backgroundImage: NIGHT_SHADE,
+          }}
+        />
+      )}
       <div
         style={{
           display: "flex",

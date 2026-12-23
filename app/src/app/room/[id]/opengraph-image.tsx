@@ -1,46 +1,139 @@
-import { type RoomSnapshot, payouts, roomState, toBigInt } from "@bagdraft/sdk";
+import {
+  DELEGATION_PROGRAM_ID,
+  type RoomSnapshot,
+  payouts,
+  roomPda,
+  roomState,
+  toBigInt,
+} from "@bagdraft/sdk";
 
 import { OG, OG_SIZE, loadFace, loadOrnament, shareCard } from "@/components/og/card";
-import { client } from "@/lib/chain";
-import { pct, usd } from "@/lib/format";
-import { finalRanking, viewRoom } from "@/lib/game";
+import { baseConnection, client } from "@/lib/chain";
+import { duration, pct, trend, usd } from "@/lib/format";
+import { finalRanking, isOver, viewRoom } from "@/lib/game";
 
-export const alt = "The result of a BAGDRAFT room";
+export const alt = "A BAGDRAFT room: its result, or an invitation to race in it";
 export const size = OG_SIZE;
 export const contentType = "image/png";
 
 const ROWS_SHOWN = 4;
+const TREND_COLOR = { "text-gain": OG.gain, "text-loss": OG.loss, "text-mute": OG.mute } as const;
 
-async function finishedRoom(id: string): Promise<RoomSnapshot | null> {
+/**
+ * The room as Solana knows it. While a room is on the rollup this is an older copy, which
+ * `delegated` tells apart; null when there is no room or Solana does not answer.
+ */
+async function readRoom(id: string): Promise<RoomSnapshot | null> {
   if (!/^\d+$/.test(id)) return null;
   try {
-    const room = await client.fetchRoom(BigInt(id));
-    const state = roomState(room.account);
-    return !room.delegated && (state === "ended" || state === "settled") ? room : null;
+    const address = roomPda(BigInt(id));
+    const info = await baseConnection.getAccountInfo(address);
+    if (!info) return null;
+    const delegated = info.owner.equals(DELEGATION_PROGRAM_ID);
+    return { id: BigInt(id), address, account: client.decodeRoom(info.data), delegated };
   } catch {
     return null;
   }
 }
 
-function inviteCard(id: string) {
+interface WordsProps {
+  title: readonly string[];
+  children: string;
+  facts?: readonly { value: string; label: string }[];
+}
+
+/** Words on the night scene: a headline by lines, a sentence, and up to three facts. */
+function words({ title, children, facts = [] }: WordsProps) {
   return shareCard(
     "title",
-    <div style={{ display: "flex", flexDirection: "column", width: 600, marginTop: 72 }}>
-      <div style={{ display: "flex", fontSize: 92, lineHeight: 1, fontWeight: 800 }}>
-        {`Room ${id}`}
+    <div style={{ display: "flex", flexDirection: "column", width: 580, marginTop: 44 }}>
+      <div
+        style={{
+          display: "flex",
+          flexDirection: "column",
+          fontSize: 82,
+          lineHeight: 1.02,
+          fontWeight: 800,
+        }}
+      >
+        {title.map((line) => (
+          <div key={line} style={{ display: "flex" }}>
+            {line}
+          </div>
+        ))}
       </div>
-      <div style={{ display: "flex", fontSize: 31, lineHeight: 1.35, marginTop: 24, width: 520 }}>
-        Take a sled, pick three real tokens and race five rivals on live prices.
+      <div style={{ display: "flex", fontSize: 30, lineHeight: 1.35, marginTop: 22, width: 480 }}>
+        {children}
       </div>
+      {facts.length > 0 && (
+        <div
+          style={{
+            display: "flex",
+            alignSelf: "flex-start",
+            marginTop: 40,
+            padding: "20px 6px",
+            borderRadius: 24,
+            background: OG.board,
+          }}
+        >
+          {facts.map(({ value, label }, index) => (
+            <div
+              key={label}
+              style={{
+                display: "flex",
+                flexDirection: "column",
+                padding: "0 28px",
+                borderLeft: index === 0 ? "none" : `1px solid ${OG.line}`,
+              }}
+            >
+              <div style={{ display: "flex", fontSize: 40, fontWeight: 800, color: OG.gold }}>
+                {value}
+              </div>
+              <div style={{ display: "flex", fontSize: 23, marginTop: 2, color: OG.mute }}>
+                {label}
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
     </div>,
   );
+}
+
+const PITCH = "Draft three real tokens, then race them on live prices.";
+
+/** An open room invites; one that has left for the rollup is worth watching. */
+function invitation(id: string, room: RoomSnapshot | null) {
+  if (room && roomState(room.account) === "cancelled") return invitation("", null);
+  if (!room)
+    return words({
+      title: id ? ["Race me in", `room ${id}`] : ["Fill your", "bag."],
+      children: PITCH,
+    });
+  if (room.delegated || roomState(room.account) !== "open") {
+    return words({
+      title: ["Watch", `room ${id}`],
+      children: "Six bags of real tokens, one race on live prices.",
+    });
+  }
+  return words({
+    title: ["Race me in", `room ${id}`],
+    children: PITCH,
+    facts: [
+      { value: usd(payouts(room.account).winner), label: "in test dollars" },
+      { value: duration(room.account.matchSeconds), label: "race" },
+      { value: "Free", label: "to play" },
+    ],
+  });
 }
 
 /** The top of the final standings once a room is back on Solana; an invitation before that. */
 export default async function Image({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const room = await finishedRoom(id);
-  if (!room) return inviteCard(/^\d+$/.test(id) ? id : "");
+  const room = await readRoom(id);
+  if (!room || room.delegated || !isOver(roomState(room.account))) {
+    return invitation(/^\d+$/.test(id) ? id : "", room);
+  }
 
   const { account } = room;
   const { seats } = viewRoom(room, null);
@@ -128,7 +221,7 @@ export default async function Image({ params }: { params: Promise<{ id: string }
                 justifyContent: "flex-end",
                 flexShrink: 0,
                 width: 170,
-                color: score > 0 ? OG.gain : score < 0 ? OG.loss : OG.mute,
+                color: TREND_COLOR[trend(score)],
               }}
             >
               {pct(score)}

@@ -7,18 +7,28 @@ import { useCopy } from "@/hooks/use-copy";
 import { cardPath, postOnX } from "@/lib/share";
 
 interface ShareDialogProps {
+  title: string;
   roomId: bigint;
-  /** What the post says; the link to the room follows it. */
+  /** What the message says; the link to the room follows it. */
   text: string;
-  /** The room is back on Solana, so its picture shows the result. */
-  ready: boolean;
+  /** What the picture shows, for people who cannot see it. */
+  alt: string;
+  /** Whether the picture can be drawn yet. */
+  ready?: boolean;
+  /** A result is for everyone on X, an invitation is for friends in a chat. */
+  main: "post" | "link";
   onClose: () => void;
 }
 
 type Card = "loading" | "shown" | "failed";
 
-/** The picture that a shared link shows, with ways to copy it or to post it. */
-export function ShareDialog({ roomId, text, ready, onClose }: ShareDialogProps) {
+const WIDE = "flex-1 portrait:order-first portrait:basis-full";
+const NARROW = "portrait:flex-1 portrait:px-3";
+const PHONE = "portrait:h-11.5 portrait:text-base";
+
+/** Shows a message as friends will see it, with ways to copy it or to post it. */
+export function ShareDialog(props: ShareDialogProps) {
+  const { title, roomId, text, alt, ready = true, main, onClose } = props;
   const dialog = useRef<HTMLDialogElement>(null);
   const [card, setCard] = useState<Card>("loading");
   const image = useCopy();
@@ -35,6 +45,28 @@ export function ShareDialog({ roomId, text, ready, onClose }: ShareDialogProps) 
       return response.blob();
     });
 
+  const post = (
+    <a
+      key="post"
+      href={postOnX(text, url)}
+      target="_blank"
+      rel="noreferrer"
+      className={`${buttonStyle(main === "post" ? "primary" : "raised")} ${main === "post" ? WIDE : NARROW} ${PHONE}`}
+    >
+      Share on X
+    </a>
+  );
+  const copyLink = (
+    <Button
+      key="link"
+      variant={main === "link" ? "primary" : "raised"}
+      onClick={() => link.copy(`${text} ${url}`)}
+      className={`${main === "link" ? WIDE : NARROW} ${PHONE}`}
+    >
+      {link.failed ? "Could not copy" : link.copied ? "Copied" : "Copy link"}
+    </Button>
+  );
+
   return (
     <dialog
       ref={dialog}
@@ -49,7 +81,7 @@ export function ShareDialog({ roomId, text, ready, onClose }: ShareDialogProps) 
       <div className="p-6 portrait:p-4">
         <div className="flex items-center justify-between">
           <h2 id="share-title" className="font-display text-2xl font-extrabold">
-            Share this result
+            {title}
           </h2>
           <button
             type="button"
@@ -60,58 +92,50 @@ export function ShareDialog({ roomId, text, ready, onClose }: ShareDialogProps) 
           </button>
         </div>
 
-        <div className="relative mt-4 aspect-[1200/630] overflow-hidden rounded-xl bg-board-raised">
-          {ready && card !== "failed" && (
-            // eslint-disable-next-line @next/next/no-img-element -- already drawn at its size.
-            <img
-              src={picture}
-              alt="The final standings of this room"
-              width={1200}
-              height={630}
-              onLoad={() => setCard("shown")}
-              onError={() => setCard("failed")}
-              className={`size-full transition-opacity duration-300 ${card === "shown" ? "" : "opacity-0"}`}
-            />
-          )}
-          {card !== "shown" && (
-            <p
-              role="status"
-              className="absolute inset-0 grid place-items-center px-6 text-center text-base text-mute"
-            >
-              {card === "failed"
-                ? "The picture could not be drawn. The link still works."
-                : ready
-                  ? "Drawing your picture…"
-                  : "The picture is ready once the room is back on Solana…"}
-            </p>
-          )}
+        <p className="mt-3 text-base text-pretty text-[#dce6f0]">{text}</p>
+        <div className="mt-3 overflow-hidden rounded-xl bg-board-raised ring-1 ring-line">
+          <div className="relative aspect-[1200/630]">
+            {ready && card !== "failed" && (
+              // eslint-disable-next-line @next/next/no-img-element -- already drawn at its size.
+              <img
+                src={picture}
+                alt={alt}
+                width={1200}
+                height={630}
+                onLoad={() => setCard("shown")}
+                onError={() => setCard("failed")}
+                className={`size-full transition-opacity duration-300 ${card === "shown" ? "" : "opacity-0"}`}
+              />
+            )}
+            {card !== "shown" && (
+              <p
+                role="status"
+                className="absolute inset-0 grid place-items-center px-6 text-center text-base text-mute"
+              >
+                {card === "failed"
+                  ? "The picture could not be drawn. The link still works."
+                  : ready
+                    ? "Drawing your picture…"
+                    : "Your picture is ready once the prizes are paid…"}
+              </p>
+            )}
+          </div>
+          <p className="truncate px-4 py-2.5 text-sm font-semibold text-mute">
+            {url.replace(/^https?:\/\//, "")}
+          </p>
         </div>
-        <p className="mt-3 text-base text-pretty text-mute">{text}</p>
 
-        <div className="mt-5 flex gap-3 portrait:flex-wrap portrait:gap-2">
-          <a
-            href={postOnX(text, url)}
-            target="_blank"
-            rel="noreferrer"
-            className={`${buttonStyle()} flex-1 portrait:h-11.5 portrait:basis-full portrait:text-base`}
-          >
-            Share on X
-          </a>
+        <div className="mt-5 flex gap-3 portrait:mt-4 portrait:flex-wrap portrait:gap-2">
+          {main === "post" ? post : copyLink}
           <Button
             variant="raised"
             onClick={copyPicture}
             disabled={card !== "shown"}
-            className="portrait:h-11.5 portrait:flex-1 portrait:px-3 portrait:text-base"
+            className={`${NARROW} ${PHONE}`}
           >
             {image.failed ? "Could not copy" : image.copied ? "Copied" : "Copy picture"}
           </Button>
-          <Button
-            variant="raised"
-            onClick={() => link.copy(`${text} ${url}`)}
-            className="portrait:h-11.5 portrait:flex-1 portrait:px-3 portrait:text-base"
-          >
-            {link.failed ? "Could not copy" : link.copied ? "Copied" : "Copy link"}
-          </Button>
+          {main === "post" ? copyLink : post}
         </div>
       </div>
     </dialog>

@@ -7,7 +7,7 @@ import { ago, duration, price } from "../src/lib/format";
 import { finalRanking, racePrices, ranking, viewRoom, withPick } from "../src/lib/game";
 import { priceLine } from "../src/lib/price-line";
 import { addSample, calm, calmStep, endWith, newHistory, trailOf } from "../src/lib/race-history";
-import { postOnX, shareText } from "../src/lib/share";
+import { inviteText, postOnX, shareText } from "../src/lib/share";
 import { type SceneView, sceneModel } from "../src/components/room/scene-model";
 
 describe("charts", () => {
@@ -217,6 +217,11 @@ describe("sharing a result", () => {
     expect(say(0, [0, 1, 2])).toMatch(/^My bag won room 7 on BAGDRAFT/);
     expect(say(0, [2, 0, 1])).toMatch(/^My bag came 2nd in room 7 on BAGDRAFT/);
     expect(say(null, [2, 0, 1])).toMatch(/^Bot 2 won room 7 on BAGDRAFT/);
+  });
+
+  it("tells friends how long the race of this room is", () => {
+    expect(inviteText(60)).toContain("for 1 min.");
+    expect(inviteText(600)).toContain("for 10 min.");
   });
 
   it("writes the post with its link for X", () => {

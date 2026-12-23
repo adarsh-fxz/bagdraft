@@ -179,6 +179,11 @@
   }
   .scene-plate[data-plate="dawn"] {
     --art: url("/scene/dawn.webp");
+    --melt: linear-gradient(transparent, transparent);
+  }
+  /* The sunrise goes on above its picture, in the colour of the picture's top edge. */
+  .scene:has(.scene-plate[data-plate="dawn"]) {
+    background: #5e94c6;
   }
 
   @variant portrait {
@@ -217,7 +222,7 @@
       --melt: linear-gradient(0deg, #b9bac1, rgb(185 186 193 / 0) 12%);
     }
     .scene:has(.scene-plate[data-plate="dawn"]) {
-      background: #b9bac1;
+      background: linear-gradient(#5e94c6 50%, #b9bac1 50%);
     }
   }
 

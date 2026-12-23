@@ -7,18 +7,21 @@ import {
   SEATS,
   toBigInt,
 } from "@bagdraft/sdk";
+import { useCallback, useState } from "react";
 
 import { Button } from "@/components/ui/button";
-import { CheckIcon, LinkIcon } from "@/components/ui/icons";
+import { LinkIcon } from "@/components/ui/icons";
 import { useAction } from "@/hooks/use-action";
-import { useCopy } from "@/hooks/use-copy";
 import { useNow } from "@/hooks/use-now";
 import { askForPlayer } from "@/lib/ask-player";
 import { client } from "@/lib/chain";
 import { duration, usd } from "@/lib/format";
 import type { Game } from "@/lib/game";
 import { fillWithBots, joinRoom } from "@/lib/rooms";
+import { inviteText } from "@/lib/share";
 import { type Player, sendAsOwner } from "@/lib/wallet";
+
+import { ShareDialog } from "./share-dialog";
 
 interface LobbyPanelProps {
   room: RoomSnapshot;
@@ -32,7 +35,8 @@ export function LobbyPanel({ room, game, config, player }: LobbyPanelProps) {
   const { account } = room;
   const now = useNow(1_000);
   const { busy, error, run } = useAction<"join" | "bots" | "cancel">();
-  const { copied, copy } = useCopy();
+  const [inviting, setInviting] = useState(false);
+  const stopInviting = useCallback(() => setInviting(false), []);
 
   const seated = game.me !== null;
   const hosting = player !== null && account.creator.equals(player.authority);
@@ -86,9 +90,9 @@ export function LobbyPanel({ room, game, config, player }: LobbyPanelProps) {
                 : `Bots can join in ${botsOpenIn}s`}
           </Button>
         )}
-        <Button variant="raised" onClick={() => copy(window.location.href)}>
-          {copied ? <CheckIcon /> : <LinkIcon />}
-          {copied ? "Link copied" : "Invite friends"}
+        <Button variant="raised" onClick={() => setInviting(true)}>
+          <LinkIcon />
+          Invite friends
         </Button>
       </div>
 
@@ -106,6 +110,16 @@ export function LobbyPanel({ room, game, config, player }: LobbyPanelProps) {
         <p role="alert" className="mt-4 text-sm text-loss portrait:mt-3">
           {error}
         </p>
+      )}
+      {inviting && (
+        <ShareDialog
+          title="Invite friends"
+          main="link"
+          roomId={room.id}
+          text={inviteText(game.matchSeconds)}
+          alt={`An invitation to race in room ${room.id}`}
+          onClose={stopInviting}
+        />
       )}
     </section>
   );

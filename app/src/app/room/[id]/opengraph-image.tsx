@@ -7,7 +7,8 @@ import {
   toBigInt,
 } from "@bagdraft/sdk";
 
-import { OG, OG_SIZE, shareCard } from "@/components/og/card";
+import { OG_SIZE } from "@/components/og/card";
+import { inviteCard } from "@/components/og/invite-card";
 import { resultCard } from "@/components/og/result-card";
 import { baseConnection, client } from "@/lib/chain";
 import { duration, usd } from "@/lib/format";
@@ -34,89 +35,19 @@ async function readRoom(id: string): Promise<RoomSnapshot | null> {
   }
 }
 
-interface WordsProps {
-  title: readonly string[];
-  children: string;
-  facts?: readonly { value: string; label: string }[];
-}
-
-/** Words on the night scene: a headline by lines, a sentence, and up to three facts. */
-function words({ title, children, facts = [] }: WordsProps) {
-  return shareCard(
-    "title",
-    <div style={{ display: "flex", flexDirection: "column", width: 580, marginTop: 44 }}>
-      <div
-        style={{
-          display: "flex",
-          flexDirection: "column",
-          fontSize: 82,
-          lineHeight: 1.02,
-          fontWeight: 800,
-        }}
-      >
-        {title.map((line) => (
-          <div key={line} style={{ display: "flex" }}>
-            {line}
-          </div>
-        ))}
-      </div>
-      <div style={{ display: "flex", fontSize: 30, lineHeight: 1.35, marginTop: 22, width: 480 }}>
-        {children}
-      </div>
-      {facts.length > 0 && (
-        <div
-          style={{
-            display: "flex",
-            alignSelf: "flex-start",
-            marginTop: 40,
-            padding: "20px 6px",
-            borderRadius: 24,
-            background: OG.board,
-          }}
-        >
-          {facts.map(({ value, label }, index) => (
-            <div
-              key={label}
-              style={{
-                display: "flex",
-                flexDirection: "column",
-                padding: "0 28px",
-                borderLeft: index === 0 ? "none" : `1px solid ${OG.line}`,
-              }}
-            >
-              <div style={{ display: "flex", fontSize: 40, fontWeight: 800, color: OG.gold }}>
-                {value}
-              </div>
-              <div style={{ display: "flex", fontSize: 23, marginTop: 2, color: OG.mute }}>
-                {label}
-              </div>
-            </div>
-          ))}
-        </div>
-      )}
-    </div>,
-  );
-}
-
-const PITCH = "Draft three real tokens, then race them on live prices.";
-
 /** An open room invites; one that has left for the rollup is worth watching. */
 function invitation(id: string, room: RoomSnapshot | null) {
   if (room && roomState(room.account) === "cancelled") return invitation("", null);
   if (!room)
-    return words({
-      title: id ? ["Race me in", `room ${id}`] : ["Fill your", "bag."],
-      children: PITCH,
-    });
+    return inviteCard({ title: id ? ["Race me in", `room ${id}`] : ["Fill your", "bag."] });
   if (room.delegated || roomState(room.account) !== "open") {
-    return words({
+    return inviteCard({
       title: ["Watch", `room ${id}`],
-      children: "Six bags of real tokens, one race on live prices.",
+      pitch: "Six bags of real tokens, one race on live prices.",
     });
   }
-  return words({
+  return inviteCard({
     title: ["Race me in", `room ${id}`],
-    children: PITCH,
     facts: [
       { value: usd(payouts(room.account).winner), label: "in test dollars" },
       { value: duration(room.account.matchSeconds), label: "race" },

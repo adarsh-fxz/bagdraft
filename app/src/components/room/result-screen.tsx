@@ -3,14 +3,15 @@
 import { type RoomSnapshot, catalogToken, payouts, toBigInt } from "@bagdraft/sdk";
 
 import Link from "next/link";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useState } from "react";
 
 import { Button, buttonStyle } from "@/components/ui/button";
 import { Face, Ornament } from "@/components/ui/sprites";
+import { useCardAhead } from "@/hooks/use-card-ahead";
 import { explorerAccount } from "@/lib/chain";
 import { ordinal, pct, trend, usd } from "@/lib/format";
 import { type Game, type GameSeat, finalRanking } from "@/lib/game";
-import { cardPath, shareText } from "@/lib/share";
+import { shareText } from "@/lib/share";
 
 import { ShareDialog } from "./share-dialog";
 
@@ -37,11 +38,8 @@ export function ResultScreen({ room, game, pack }: ResultScreenProps) {
   const prizes = [usd(split.winner), usd(split.runnerUp)];
   const settled = game.state === "settled";
 
-  // Drawn ahead of time, so that the preview opens with its picture. Before the payout the
-  // server may still see a room that is racing.
-  useEffect(() => {
-    if (settled) new Image().src = cardPath(game.id);
-  }, [settled, game.id]);
+  // Before the payout the server may still see a room that is racing.
+  useCardAhead(game.id, settled);
 
   return (
     <section className="absolute top-27 right-10 mr-(--reach) w-145 rounded-2xl bg-board p-8 pb-6 shadow-panel transition duration-500 ease-out starting:translate-y-10 starting:opacity-0 portrait:inset-x-3 portrait:top-115 portrait:w-auto portrait:p-4 portrait:pb-3">

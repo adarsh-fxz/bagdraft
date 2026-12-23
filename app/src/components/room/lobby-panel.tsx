@@ -12,6 +12,7 @@ import { useCallback, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { LinkIcon } from "@/components/ui/icons";
 import { useAction } from "@/hooks/use-action";
+import { useCardAhead } from "@/hooks/use-card-ahead";
 import { useNow } from "@/hooks/use-now";
 import { askForPlayer } from "@/lib/ask-player";
 import { client } from "@/lib/chain";
@@ -39,6 +40,7 @@ export function LobbyPanel({ room, game, config, player }: LobbyPanelProps) {
   const stopInviting = useCallback(() => setInviting(false), []);
 
   const seated = game.me !== null;
+  useCardAhead(room.id, seated);
   const hosting = player !== null && account.creator.equals(player.authority);
   const botsOpenIn = Math.ceil(Number(toBigInt(account.fillDeadline)) - now);
   const canFill = hosting || botsOpenIn <= 0;

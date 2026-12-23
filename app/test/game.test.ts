@@ -6,6 +6,7 @@ import { ago, duration, price } from "../src/lib/format";
 import { finalRanking, racePrices, ranking } from "../src/lib/game";
 import { priceLine } from "../src/lib/price-line";
 import { addSample, calm, calmStep, endWith, newHistory, trailOf } from "../src/lib/race-history";
+import { postOnX, shareText } from "../src/lib/share";
 import { type SceneView, sceneModel } from "../src/components/room/scene-model";
 
 describe("charts", () => {
@@ -146,6 +147,33 @@ describe("the end of a race", () => {
     expect(racePrices(room("live"), live)).toBe(live);
     expect(racePrices(room("ended"), live)).toEqual([102n, 100n, 98n]);
     expect(racePrices(room("settled"), live)).toEqual([102n, 100n, 98n]);
+  });
+});
+
+describe("sharing a result", () => {
+  const seats = ["You", "Bot 1", "Bot 2"].map((name, index) => ({
+    index,
+    name,
+    tightName: name,
+    bot: index > 0,
+    mine: index === 0,
+    slots: [],
+    captain: null,
+  }));
+
+  it("says how the player did, or who won when watching", () => {
+    const say = (me: number | null, order: number[]) =>
+      shareText({ id: 7n, me, seats: seats.map((s) => ({ ...s, mine: s.index === me })) }, order);
+    expect(say(0, [0, 1, 2])).toMatch(/^My bag won room 7 on BAGDRAFT/);
+    expect(say(0, [2, 0, 1])).toMatch(/^My bag came 2nd in room 7 on BAGDRAFT/);
+    expect(say(null, [2, 0, 1])).toMatch(/^Bot 2 won room 7 on BAGDRAFT/);
+  });
+
+  it("writes the post with its link for X", () => {
+    const link = new URL(postOnX("My bag won & more", "https://bagdraft.vercel.app/room/7"));
+    expect(link.host).toBe("x.com");
+    expect(link.searchParams.get("text")).toBe("My bag won & more");
+    expect(link.searchParams.get("url")).toBe("https://bagdraft.vercel.app/room/7");
   });
 });
 

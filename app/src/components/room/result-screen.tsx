@@ -3,13 +3,16 @@
 import { type RoomSnapshot, catalogToken, payouts, toBigInt } from "@bagdraft/sdk";
 
 import Link from "next/link";
+import { useCallback, useEffect, useState } from "react";
 
 import { Button, buttonStyle } from "@/components/ui/button";
 import { Face, Ornament } from "@/components/ui/sprites";
-import { useCopy } from "@/hooks/use-copy";
 import { explorerAccount } from "@/lib/chain";
 import { ordinal, pct, trend, usd } from "@/lib/format";
 import { type Game, type GameSeat, finalRanking } from "@/lib/game";
+import { cardPath, shareText } from "@/lib/share";
+
+import { ShareDialog } from "./share-dialog";
 
 interface ResultScreenProps {
   room: RoomSnapshot;
@@ -26,18 +29,19 @@ const wins = (seat: GameSeat, amount: string) =>
 /** The winner, everyone's unwrapped captain, and what each place was paid. */
 export function ResultScreen({ room, game, pack }: ResultScreenProps) {
   const { account } = room;
-  const { copied, copy } = useCopy();
+  const [sharing, setSharing] = useState(false);
+  const stopSharing = useCallback(() => setSharing(false), []);
   const split = payouts(account);
   const order = finalRanking(account);
   const winner = game.seats[order[0]!]!;
   const prizes = [usd(split.winner), usd(split.runnerUp)];
   const settled = game.state === "settled";
 
-  const share = () => {
-    const who = winner.mine ? "My bag won" : `${winner.name} won`;
-    const text = `${who} room ${game.id} on BAGDRAFT, a fantasy draft of real tokens on Solana.`;
-    return copy(`${text} ${window.location.href}`);
-  };
+  // Drawn ahead of time, so that the preview opens with its picture.
+  const drawable = !room.delegated;
+  useEffect(() => {
+    if (drawable) new Image().src = cardPath(game.id);
+  }, [drawable, game.id]);
 
   return (
     <section className="absolute top-27 right-10 mr-(--reach) w-145 rounded-2xl bg-board p-8 pb-6 shadow-panel transition duration-500 ease-out starting:translate-y-10 starting:opacity-0 portrait:inset-x-3 portrait:top-115 portrait:w-auto portrait:p-4 portrait:pb-3">
@@ -110,10 +114,10 @@ export function ResultScreen({ room, game, pack }: ResultScreenProps) {
         </Link>
         <Button
           variant="raised"
-          onClick={share}
+          onClick={() => setSharing(true)}
           className="portrait:h-11.5 portrait:flex-1 portrait:px-2 portrait:text-base"
         >
-          {copied ? "Copied" : "Share result"}
+          Share result
         </Button>
       </div>
 
@@ -132,6 +136,15 @@ export function ResultScreen({ room, game, pack }: ResultScreenProps) {
           Check this room
         </a>
       </p>
+
+      {sharing && (
+        <ShareDialog
+          roomId={game.id}
+          text={shareText(game, order)}
+          ready={drawable}
+          onClose={stopSharing}
+        />
+      )}
     </section>
   );
 }

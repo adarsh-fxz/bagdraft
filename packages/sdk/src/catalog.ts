@@ -7,6 +7,9 @@
  *
  * Order matters: the on-chain program stores a pack as indices into this list, and
  * `scripts/src/gen-catalog.ts` generates `programs/bagdraft/src/catalog.rs` from it.
+ *
+ * A token's place in the list also picks its art. Replacing a token means redrawing its cell
+ * in `app/public/scene/ornaments.webp` and `app/assets/share/ornaments/<index>.png`.
  */
 
 export enum Tier {

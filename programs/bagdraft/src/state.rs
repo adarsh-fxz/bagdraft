@@ -27,7 +27,7 @@ pub struct Config {
 
 /// Each seat's sealed captain. Delegated with the room to the TEE rollup, where a private
 /// permission with no members keeps it unreadable to everyone; only the program reads it,
-/// at the final bell.
+/// at the opening bell.
 #[account]
 #[derive(InitSpace)]
 pub struct Seals {
@@ -100,7 +100,7 @@ pub struct Room {
 
     /// Bag return per seat, in parts per million.
     pub scores: [i64; SEATS],
-    /// Captains revealed at the final bell, `EMPTY` for none.
+    /// The captain each seat races with, `EMPTY` until the opening bell reveals them.
     pub captains: [u8; SEATS],
     pub winner: u8,
     pub runner_up: u8,

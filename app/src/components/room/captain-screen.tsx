@@ -17,7 +17,7 @@ interface CaptainScreenProps {
   captain: Captain;
 }
 
-/** Three gift boxes: the wrapped token counts double when the race ends. */
+/** Three gift boxes: the wrapped token counts double in the race. */
 export function CaptainScreen({ game, seat, pack, captain }: CaptainScreenProps) {
   const { xs } = GIFTS[useOrientation()];
   const endsAt = game.turnStartedAt + CAPTAIN_LOCK_SECONDS;
@@ -70,7 +70,7 @@ export function CaptainScreen({ game, seat, pack, captain }: CaptainScreenProps)
       >
         {captain.error ??
           (captain.slot === null
-            ? "It counts double, and stays secret until the race ends."
+            ? "It counts double, and stays secret until the race starts. No choice means your first pick."
             : "The race starts in a moment.")}
       </p>
     </>

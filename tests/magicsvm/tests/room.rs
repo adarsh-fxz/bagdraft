@@ -533,13 +533,17 @@ fn six_seat_room_pays_out_exactly() {
     let direct_tick = game.crank_run(&pack, &admin.pubkey())[1].clone();
     assert!(!game.try_send(Ephemeral, &admin, &[direct_tick]));
 
-    // The draft. A picks the first open slot through the session key and seals its first
+    // The draft. A picks the first open slot through the session key and seals its second
     // pick as captain. B never moves: the crank picks for B once B's clock runs out.
     let mut sealed = EMPTY;
     let mut waited_on_b = false;
     loop {
         let current = game.room_on(Ephemeral);
         let pick_no = current.pick_no as usize;
+        assert_eq!(
+            current.captains, [EMPTY; SEATS],
+            "no captain shows before the race"
+        );
         if pick_no == PACK_SIZE {
             break;
         }
@@ -560,7 +564,7 @@ fn six_seat_room_pays_out_exactly() {
                     data: instruction::Pick { slot }.data(),
                 };
                 game.send(Ephemeral, &[&session], &[pick]);
-                if sealed == EMPTY {
+                if sealed == EMPTY && pick_no >= SEATS {
                     sealed = slot;
                     let seal = Instruction {
                         program_id: bagdraft::ID,
@@ -602,17 +606,51 @@ fn six_seat_room_pays_out_exactly() {
     assert_eq!(live.state, RoomState::Live);
     assert_eq!(live.entry_prices, [ENTRY_PRICE; PACK_SIZE]);
 
-    // Final bell. Returns per seat: A +3% (captain doubled), B +3.6%, the rival bot flat
-    // on its round-one pick (bots captain that pick) and +5% on the rest, other bots -1%.
+    // The bell reveals every captain: A's sealed choice, and the first pick of everyone
+    // who sealed nothing.
+    let first_pick = |seat: usize| {
+        (0..PACK_SIZE)
+            .find(|&pick| seat_for_pick(&order, pick) == seat)
+            .unwrap()
+    };
+    for seat in 0..SEATS {
+        let expected = match seat {
+            SEAT_A => sealed,
+            _ => live.picks[first_pick(seat)],
+        };
+        assert_eq!(live.captains[seat], expected, "captain of seat {seat}");
+    }
+    assert_ne!(sealed, live.picks[first_pick(SEAT_A)]);
+
+    // From here on nobody can answer what they see: the seals are closed.
+    let late_seal = Instruction {
+        program_id: bagdraft::ID,
+        accounts: accounts::SealCaptain {
+            signer: session.pubkey(),
+            player: player_a.pubkey(),
+            room: game.room,
+            seals: game.seals,
+            session_token: Some(session_token),
+        }
+        .to_account_metas(None),
+        data: instruction::SealCaptain {
+            slot: live.picks[first_pick(SEAT_A)],
+        }
+        .data(),
+    };
+    assert!(!game.try_send(Ephemeral, &session, &[late_seal]));
+
+    // Final bell. Returns per pick: A +6% on its captain and +1.5% on the rest, B +3.6%,
+    // the rival bot flat on its captain and +5% on the rest, other bots -1%. With its
+    // first pick as captain A would come second, so the sealed choice decides the winner.
     let drafter = |slot: usize| {
         let pick = live.picks.iter().position(|&s| s as usize == slot).unwrap();
         (seat_for_pick(&order, pick), pick)
     };
-    let rival_first = (0..PACK_SIZE)
-        .find(|&pick| seat_for_pick(&order, pick) == RIVAL)
-        .unwrap();
+    let rival_first = first_pick(RIVAL);
     let exit_price = |slot: usize| match drafter(slot) {
-        (SEAT_A, _) => 1_030_000,
+        (SEAT_A, _) if slot == sealed as usize => 1_060_000,
+        (SEAT_A, _) => 1_015_000,
         (SEAT_B, _) => 1_036_000,
         (RIVAL, pick) if pick == rival_first => ENTRY_PRICE,
         (RIVAL, _) => 1_050_000,
@@ -623,13 +661,9 @@ fn six_seat_room_pays_out_exactly() {
     game.tick(&pack, 0);
     let ended = game.room_on(Ephemeral);
     assert_eq!(ended.state, RoomState::Ended);
-    assert_eq!(
-        ended.captains[SEAT_A], sealed,
-        "the sealed captain is revealed"
-    );
-    assert_eq!(ended.captains[SEAT_B], EMPTY, "B sealed nothing");
-    assert_eq!(ended.scores[SEAT_A], 120_000);
-    assert_eq!(ended.scores[SEAT_B], 108_000);
+    assert_eq!(ended.captains, live.captains);
+    assert_eq!(ended.scores[SEAT_A], 150_000);
+    assert_eq!(ended.scores[SEAT_B], 144_000);
     assert_eq!(ended.scores[RIVAL], 100_000);
     assert_eq!(
         (ended.winner as usize, ended.runner_up as usize),

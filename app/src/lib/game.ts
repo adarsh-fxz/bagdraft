@@ -4,7 +4,6 @@ import {
   type RoomAccount,
   type RoomSnapshot,
   type RoomStateName,
-  SEATS,
   isBot,
   payouts,
   pickReturnPpm,
@@ -29,7 +28,7 @@ export interface GameSeat {
   mine: boolean;
   /** Pack slots this seat has drafted, in pick order. */
   slots: readonly number[];
-  /** The captain's pack slot once revealed at the final bell. */
+  /** The captain's pack slot, revealed when the race starts. */
   captain: number | null;
 }
 
@@ -118,19 +117,6 @@ export function slotReturn(
   price: bigint | null | undefined,
 ): number | null {
   return price == null ? null : pickReturnPpm(toBigInt(room.entryPrices[slot]!), price);
-}
-
-/**
- * Bag return per seat in ppm while racing. Every pick counts once: captains are secret
- * until the final bell, so nobody's double may show before it.
- */
-export function racingTotals(room: RoomAccount, prices: readonly (bigint | null)[]): number[] {
-  return Array.from({ length: SEATS }, (_, seat) =>
-    seatSlots(room, seat).reduce(
-      (total, slot) => total + (slotReturn(room, slot, prices[slot]) ?? 0),
-      0,
-    ),
-  );
 }
 
 /** Seats from first to last by `totals`; equal totals keep seat order. */

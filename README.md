@@ -21,9 +21,9 @@ Built for Solana Blitz v11, _Play the Market_, on Solana and MagicBlock.
    room, seats five bots and hands the room to MagicBlock.
 2. When the title says **Your pick**, tap an ornament and press **Draft**. You have ten seconds;
    after that the crank picks for you.
-3. **Wrap your captain.** Its move counts twice, and nobody can see your choice, not even us.
-4. Watch the **one-minute race**. At the finish every captain is revealed, the bags are scored
-   on-chain, and Solana pays the winner.
+3. **Wrap your captain.** Its move counts twice, and your choice stays hidden until the race starts.
+4. Watch the **one-minute race**. Every captain opens at the start, so the standings are the real
+   ones. At the finish the bags are scored on-chain, and Solana pays the winner.
 5. On the result, press **Check this room** to see its account in the explorer.
 
 To play with friends, open a room under **Play with friends**, choose a race of 1, 2, 5 or 10 minutes
@@ -48,7 +48,7 @@ flowchart TB
   subgraph M["MAGICBLOCK: the game, inside a TEE"]
     VRF["VRF<br/>deals 18 tokens and the order"]
     DRAFT["Draft<br/>three picks, one sealed captain"]
-    RACE["Race<br/>captains open, bags are scored"]
+    RACE["Race<br/>captains open, live standings"]
     CRANK["Hydra crank<br/>the clock and the bots"]
     ORACLE["Pricing Oracle<br/>36 live token feeds"]
     VRF --> DRAFT --> RACE
@@ -84,8 +84,8 @@ sequenceDiagram
     X->>R: The crank picks for bots and late players
   end
   P->>R: seal_captain
-  X->>R: The crank records every token's price: the race starts
-  X->>R: It records them again: captains open, bags are scored
+  X->>R: The crank opens the captains and records every price: the race starts
+  X->>R: It records the prices again and scores the bags
   P->>R: finalize
   R->>S: The room comes back with its result
   P->>S: settle pays the winner, the runner-up and the house
@@ -109,7 +109,7 @@ left behind.
 
 | Feature                            | Where                                                                                                   | Why the game needs it                                                                                                |
 | ---------------------------------- | ------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
-| **Private Ephemeral Rollup (TEE)** | [`start.rs`](programs/bagdraft/src/instructions/start.rs), [`seals.rs`](programs/bagdraft/src/seals.rs) | Captains stay unreadable until the finish, so nobody can copy or counter one                                         |
+| **Private Ephemeral Rollup (TEE)** | [`start.rs`](programs/bagdraft/src/instructions/start.rs), [`seals.rs`](programs/bagdraft/src/seals.rs) | Captains stay unreadable until the race starts, so nobody can copy or counter one                                    |
 | **Ephemeral Rollup**               | [`draft.rs`](programs/bagdraft/src/instructions/draft.rs)                                               | Picks are free and fast enough for a ten-second clock. One room is about 100 rollup transactions and three on Solana |
 | **VRF**                            | `deal`, `callback_deal`                                                                                 | Nobody chooses the pack or the pick order, and only the first answer to a deal counts                                |
 | **Hydra crank**                    | `start_draft`, `tick`, `finalize`                                                                       | The clock, the bots and both ends of the race run on-chain, without a server                                         |
@@ -122,7 +122,9 @@ left behind.
 - **The rollup is fixed in the program.** Anyone may start a full room, but nobody can send it to a
   validator of their own.
 - **Captains are secret.** They sit in an account whose permission has no members. The TEE refuses
-  every read of it and hides the seal transaction's data. Only the program opens it, at the finish.
+  every read of it and hides the seal transaction's data. The program opens every captain at once
+  when the race starts. Nobody can change a choice after that, so seeing them helps no one. Bots
+  always captain their first pick, and so does a player who does not choose.
 - **Prices are fresh.** The program refuses a price older than three seconds and waits for the next one.
 - **Feeds are steady.** We measured every feed for flicker. PNUT jumped up to 1.6% and back within
   seconds, enough to decide a race, so NEIRO took its place. In our last one-minute check of all 36
@@ -156,7 +158,9 @@ was drafting:
 
 - reading the captains returns nothing;
 - the seal transaction comes back with its data and logs removed;
-- at the finish the program revealed exactly the captain that was sealed.
+- the program later revealed exactly the captain that was sealed.
+
+Rooms 53 and 55 ran on the version of the program that still opened the captains at the finish.
 
 **A linked wallet** instead of a guest was checked in room 11, on an earlier version of the program: the
 wallet signed the

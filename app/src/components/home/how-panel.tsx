@@ -14,7 +14,7 @@ const STEPS = [
   },
   {
     title: "Wrap your captain",
-    body: "One of your three counts double. Nobody sees which until the race ends.",
+    body: "One of your three counts double. It stays hidden from the other players until the race starts.",
   },
   {
     title: "Race for one minute",

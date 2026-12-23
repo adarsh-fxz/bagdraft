@@ -138,8 +138,9 @@ async function main(): Promise<void> {
       await send(er, [pick], [session]);
     }
     const mine = seatSlots(room.account, mySeat);
-    if (sealed === null && mine.length > 0) {
-      sealed = mine[0]!;
+    // The second pick: the first one is what the program takes when nobody chooses.
+    if (sealed === null && mine.length > 1) {
+      sealed = mine[1]!;
       const seal = await client.sealCaptainIx({
         signer: session.publicKey,
         player: admin.publicKey,
@@ -162,17 +163,20 @@ async function main(): Promise<void> {
     await sleep(400);
   }
   step("live", `ends in ${MATCH_SECONDS}s`);
-
-  room = await waitFor(["ended"], MATCH_SECONDS + 60);
-  const scores = bagScores(room.account).map((ppm) => `${(ppm / 10_000).toFixed(3)}%`);
-  step("ended", `scores ${scores.join(" ")}, winner seat ${room.account.winner}`);
-  const revealed = room.account.captains[mySeat]!;
+  const captains = [...room.account.captains];
+  const revealed = captains[mySeat]!;
   step(
     "captain",
     revealed === sealed
       ? `revealed ${symbol(room, revealed)}`
       : `MISMATCH: sealed ${sealed}, revealed ${revealed === EMPTY ? "none" : revealed}`,
   );
+
+  room = await waitFor(["ended"], MATCH_SECONDS + 60);
+  const scores = bagScores(room.account).map((ppm) => `${(ppm / 10_000).toFixed(3)}%`);
+  step("ended", `scores ${scores.join(" ")}, winner seat ${room.account.winner}`);
+  const kept = captains.every((slot, seat) => slot === room.account.captains[seat]);
+  step("captains", kept ? "unchanged since the start" : "MISMATCH: changed during the race");
 
   const finalize = await client.finalizeIx({ payer: admin.publicKey, room });
   step("finalize", await send(er, [finalize], [admin]));

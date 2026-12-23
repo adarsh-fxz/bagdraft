@@ -1,6 +1,16 @@
 import { describe, expect, it } from "vitest";
 
-import { PACK_SIZE, crankPda, pickReturnPpm, roomPda, seatForPick } from "../src";
+import {
+  EMPTY,
+  PACK_SIZE,
+  type RoomAccount,
+  SEATS,
+  bagScores,
+  crankPda,
+  pickReturnPpm,
+  roomPda,
+  seatForPick,
+} from "../src";
 
 describe("draft rules match the program", () => {
   it("snakes the order every round", () => {
@@ -13,6 +23,28 @@ describe("draft rules match the program", () => {
     expect(pickReturnPpm(100n, 101n)).toBe(10_000);
     expect(pickReturnPpm(200n, 150n)).toBe(-250_000);
     expect(pickReturnPpm(0n, 150n)).toBe(0);
+  });
+
+  it("doubles every captain on live prices, the same way as at the finish", () => {
+    const slots = Array.from({ length: PACK_SIZE }, (_, slot) => slot);
+    const exit = slots.map((slot) => 1_000_000n + BigInt(slot) * 1_000n);
+    const room = {
+      order: [0, 1, 2, 3, 4, 5],
+      picks: slots,
+      entryPrices: slots.map(() => 1_000_000n),
+      exitPrices: exit,
+      // Seat 0 holds slots 0, 11 and 12 and captains the last one; seat 5 has no captain.
+      captains: [12, 1, 2, 3, 4, EMPTY],
+    } as unknown as RoomAccount;
+
+    const live = bagScores(room, exit);
+    expect(live).toHaveLength(SEATS);
+    expect(live[0]).toBe(0 + 11_000 + 2 * 12_000);
+    expect(live[5]).toBe(5_000 + 6_000 + 17_000);
+    expect(live).toEqual(bagScores(room));
+
+    const missing = exit.map((price, slot) => (slot === 12 ? null : price));
+    expect(bagScores(room, missing)[0]).toBe(11_000);
   });
 
   it("derives distinct room and crank addresses", () => {

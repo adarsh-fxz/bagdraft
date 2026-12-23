@@ -179,7 +179,7 @@ pub fn pick(ctx: Context<MakePick>, slot: u8) -> Result<()> {
 
 /// Seals one of the player's own picks as captain: its return counts twice. Allowed
 /// during the draft and the lock window after it; the choice can change until the
-/// opening bell and stays unreadable on the TEE until the final bell reveals it.
+/// opening bell and stays unreadable on the TEE until that bell reveals it.
 pub fn seal_captain(ctx: Context<SealCaptain>, slot: u8) -> Result<()> {
     let room = &ctx.accounts.room;
     require!(room.state == RoomState::Drafting, BagdraftError::WrongState);
@@ -195,8 +195,10 @@ pub fn seal_captain(ctx: Context<SealCaptain>, slot: u8) -> Result<()> {
 }
 
 /// Crank only. Auto-picks for bots and timed-out players, rings the opening bell once
-/// the draft is complete and the final bell when the match ends. Feeds arrive as
-/// remaining accounts in pack order. A stale feed delays a bell to the next tick.
+/// the draft is complete and the final bell when the match ends. The opening bell also
+/// reveals the captains: nothing can change after it, so everyone may follow the real
+/// scores. Feeds arrive as remaining accounts in pack order. A stale feed delays a bell
+/// to the next tick.
 pub fn tick(ctx: Context<Tick>) -> Result<()> {
     require_hydra_crank(
         &ctx.accounts.instructions_sysvar.to_account_info(),
@@ -225,6 +227,7 @@ pub fn tick(ctx: Context<Tick>) -> Result<()> {
         }
         RoomState::Drafting if now - room.turn_started_at >= CAPTAIN_LOCK_SECONDS => {
             if let Some(prices) = snapshot(room, feeds, now) {
+                room.captains = logic::resolve_captains(&room.order, &room.picks, &sealed);
                 room.entry_prices = prices;
                 room.live_at = now;
                 room.ends_at = now + i64::from(room.match_seconds);
@@ -233,19 +236,16 @@ pub fn tick(ctx: Context<Tick>) -> Result<()> {
         }
         RoomState::Live if now >= room.ends_at => {
             if let Some(prices) = snapshot(room, feeds, now) {
-                let captains =
-                    logic::resolve_captains(&room.order, &room.picks, room.bot_mask, &sealed);
                 let scores = logic::bag_scores(
                     &room.order,
                     &room.picks,
-                    &captains,
+                    &room.captains,
                     &room.entry_prices,
                     &prices,
                 )
                 .ok_or(BagdraftError::Overflow)?;
                 let (winner, runner_up) = logic::rank(&scores, &room.order);
                 room.exit_prices = prices;
-                room.captains = captains;
                 room.scores = scores;
                 room.winner = winner;
                 room.runner_up = runner_up;

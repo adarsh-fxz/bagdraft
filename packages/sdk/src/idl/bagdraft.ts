@@ -1040,7 +1040,7 @@ export type Bagdraft = {
     {
       "name": "sealCaptain",
       "docs": [
-        "ER. Seals one of the player's picks as captain, hidden on the TEE until the final bell."
+        "ER. Seals one of the player's picks as captain, hidden on the TEE until the race starts."
       ],
       "discriminator": [
         8,
@@ -2278,7 +2278,7 @@ export type Bagdraft = {
           {
             "name": "captains",
             "docs": [
-              "Captains revealed at the final bell, `EMPTY` for none."
+              "The captain each seat races with, `EMPTY` until the opening bell reveals them."
             ],
             "type": {
               "array": [
@@ -2338,7 +2338,7 @@ export type Bagdraft = {
       "docs": [
         "Each seat's sealed captain. Delegated with the room to the TEE rollup, where a private",
         "permission with no members keeps it unreadable to everyone; only the program reads it,",
-        "at the final bell."
+        "at the opening bell."
       ],
       "type": {
         "kind": "struct",

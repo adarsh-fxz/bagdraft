@@ -86,7 +86,7 @@ pub mod bagdraft {
         instructions::pick(ctx, slot)
     }
 
-    /// ER. Seals one of the player's picks as captain, hidden on the TEE until the final bell.
+    /// ER. Seals one of the player's picks as captain, hidden on the TEE until the race starts.
     #[session_auth_or(
         ctx.accounts.player.key() == ctx.accounts.signer.key(),
         SessionError::InvalidToken

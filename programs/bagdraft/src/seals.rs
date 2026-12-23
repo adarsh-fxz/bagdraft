@@ -2,7 +2,7 @@
 //!
 //! `Seals` gets an ER-local permission that is private with no members: the TEE refuses
 //! every RPC read of it, including ours. The program itself can still read it, which is
-//! how the final bell scores captains. The permission is closed before the account
+//! how the opening bell reveals the captains. The permission is closed before the account
 //! leaves the rollup.
 
 use anchor_lang::prelude::*;

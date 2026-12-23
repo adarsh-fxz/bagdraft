@@ -250,7 +250,7 @@ export class BagdraftClient {
       .instruction();
   }
 
-  /** Seals one of the player's picks as captain; hidden on the TEE until the final bell. */
+  /** Seals one of the player's picks as captain; hidden on the TEE until the race starts. */
   sealCaptainIx(args: {
     signer: PublicKey;
     player: PublicKey;

@@ -20,7 +20,6 @@ interface RaceScreenProps {
   prices: readonly (bigint | null)[];
   /** Bag returns in ppm; null until the first prices arrive. */
   totals: readonly number[] | null;
-  captain: number | null;
   onSnowball: (seat: number) => void;
 }
 
@@ -49,13 +48,18 @@ function RaceClock({ endsAt }: { endsAt: number }) {
 
 /** Six sleds on live prices, with the standings beside the track. */
 export function RaceScreen(props: RaceScreenProps) {
-  const { room, game, pack, prices, totals, captain, onSnowball } = props;
+  const { room, game, pack, prices, totals, onSnowball } = props;
   const percents = totals?.map((total) => total / PPM_PER_PERCENT) ?? null;
   const history = useRaceHistory(game, percents);
   const order = ranking(totals ?? game.seats.map(() => 0));
   const leader = order[0]!;
   const { me } = game;
   const place = me === null ? 0 : order.indexOf(me) + 1;
+
+  const captainOf = (seat: number) => {
+    const { captain } = game.seats[seat]!;
+    return captain === null ? null : pack[captain]!;
+  };
 
   const title =
     me === null
@@ -86,6 +90,7 @@ export function RaceScreen(props: RaceScreenProps) {
                 place={index + 1}
                 name={game.seats[seat]!.name}
                 tightName={game.seats[seat]!.tightName}
+                captain={captainOf(seat)}
                 total={totals?.[seat] ?? null}
                 mine={seat === me}
                 canThrow={me !== null && seat !== me}
@@ -108,9 +113,9 @@ export function RaceScreen(props: RaceScreenProps) {
                   <span className={`tabular font-bold ${trend(change ?? 0)}`}>
                     {change === null ? "…" : pct(change)}
                   </span>
-                  {slot === captain && (
+                  {slot === game.seats[me]!.captain && (
                     <span
-                      title="Your captain counts double when the race ends"
+                      title="Your captain counts double"
                       className="absolute top-0 right-1 text-sm font-extrabold text-gold"
                     >
                       ×2
@@ -122,7 +127,7 @@ export function RaceScreen(props: RaceScreenProps) {
           </ul>
         )}
         <p className="mt-2.5 text-center text-xs text-mute portrait:hidden">
-          Captains count double at the finish.
+          Every captain counts double.
         </p>
       </section>
     </>
@@ -134,6 +139,8 @@ interface SeatRowProps {
   place: number;
   name: string;
   tightName: string;
+  /** Catalog index of the seat's captain. */
+  captain: number | null;
   total: number | null;
   mine: boolean;
   canThrow: boolean;
@@ -144,7 +151,8 @@ const ROW =
   "flex min-h-11 w-full items-center gap-3 rounded-lg px-2 text-left text-base font-semibold portrait:gap-1.5 portrait:px-1.5 portrait:text-sm";
 
 function SeatRow(props: SeatRowProps) {
-  const { seat, place, name, tightName, total, mine, canThrow, onThrow } = props;
+  const { seat, place, name, tightName, captain, total, mine, canThrow, onThrow } = props;
+  const symbol = captain === null ? null : catalogToken(captain).symbol;
   const content: ReactNode = (
     <>
       <span className="tabular w-4 text-mute portrait:hidden">{place}</span>
@@ -152,12 +160,35 @@ function SeatRow(props: SeatRowProps) {
       <span className="whitespace-nowrap portrait:hidden">{name}</span>
       <span className="hidden whitespace-nowrap portrait:inline">{tightName}</span>
       {canThrow && (
-        <span className="ml-1 text-xs font-medium text-mute opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100 portrait:hidden">
+        <span className="ml-1 hidden text-xs font-medium text-mute group-hover:inline group-focus-visible:inline portrait:hidden!">
           Throw snow
         </span>
       )}
-      <span className={`tabular ml-auto font-bold ${trend(total ?? 0)}`}>
-        {total === null ? "…" : pct(total)}
+      <span className="ml-auto flex items-center gap-3 portrait:gap-2.5">
+        {captain !== null && (
+          <span
+            title={`${symbol} counts double`}
+            className={`relative portrait:block! ${
+              canThrow ? "group-hover:hidden group-focus-visible:hidden" : ""
+            }`}
+          >
+            <span className="sr-only">{`Captain ${symbol}`}</span>
+            <Ornament
+              token={captain}
+              size={8.5}
+              className="portrait:[--size:calc(var(--spacing)*5.75)]!"
+            />
+            <span
+              aria-hidden
+              className="absolute -right-1.5 -bottom-0.5 rounded-full bg-gold px-1 text-[max(9px,calc(var(--u)*1))] leading-normal font-extrabold text-ink portrait:px-0.75 portrait:text-[8px]"
+            >
+              ×2
+            </span>
+          </span>
+        )}
+        <span className={`tabular font-bold ${trend(total ?? 0)}`}>
+          {total === null ? "…" : pct(total)}
+        </span>
       </span>
     </>
   );
@@ -168,7 +199,9 @@ function SeatRow(props: SeatRowProps) {
     <button
       type="button"
       onClick={onThrow}
-      aria-label={`Throw a snowball at ${name}, ${ordinal(place)} with ${pct(total ?? 0)}`}
+      aria-label={`Throw a snowball at ${name}, ${ordinal(place)} with ${pct(total ?? 0)}${
+        symbol ? `, captain ${symbol}` : ""
+      }`}
       className={`${ROW} group transition-colors hover:bg-[#182a41]`}
     >
       {content}

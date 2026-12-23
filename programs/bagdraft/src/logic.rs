@@ -153,21 +153,18 @@ pub fn owns_slot(order: &[u8; SEATS], picks: &[u8; PACK_SIZE], seat: usize, slot
     seat_slots(order, picks, seat).any(|owned| owned == slot)
 }
 
-/// The captain each seat plays with: its sealed choice if it owns that slot, the
-/// round-one pick for bots, and none otherwise.
+/// The captain each seat plays with: its sealed choice if it owns that slot, otherwise
+/// its first-round pick. Bots never seal, so they always play with that one.
 pub fn resolve_captains(
     order: &[u8; SEATS],
     picks: &[u8; PACK_SIZE],
-    bot_mask: u8,
     sealed: &[u8; SEATS],
 ) -> [u8; SEATS] {
     core::array::from_fn(|seat| {
-        if bot_mask & (1 << seat) != 0 {
-            seat_slots(order, picks, seat).next().unwrap_or(EMPTY)
-        } else if sealed[seat] != EMPTY && owns_slot(order, picks, seat, sealed[seat]) {
+        if owns_slot(order, picks, seat, sealed[seat]) {
             sealed[seat]
         } else {
-            EMPTY
+            seat_slots(order, picks, seat).next().unwrap_or(EMPTY)
         }
     })
 }
@@ -324,22 +321,21 @@ mod tests {
     fn captains_resolve_per_seat() {
         let randomness = seed(5);
         let (order, picks) = full_auto_draft(&randomness);
-        let human = seat_for_pick(&order, 0);
-        let bot = seat_for_pick(&order, 1);
-        let bot_mask = 1 << bot;
-        let mine: Vec<u8> = seat_slots(&order, &picks, human).collect();
-        let theirs: Vec<u8> = seat_slots(&order, &picks, bot).collect();
+        let decided = seat_for_pick(&order, 0);
+        let undecided = seat_for_pick(&order, 1);
+        let mine: Vec<u8> = seat_slots(&order, &picks, decided).collect();
+        let theirs: Vec<u8> = seat_slots(&order, &picks, undecided).collect();
 
         let mut sealed = [EMPTY; SEATS];
-        sealed[human] = mine[2];
-        let captains = resolve_captains(&order, &picks, bot_mask, &sealed);
-        assert_eq!(captains[human], mine[2]);
-        assert_eq!(captains[bot], theirs[0]);
+        sealed[decided] = mine[2];
+        let captains = resolve_captains(&order, &picks, &sealed);
+        assert_eq!(captains[decided], mine[2]);
+        assert_eq!(captains[undecided], theirs[0]);
 
-        // A sealed slot the seat does not own is ignored.
-        sealed[human] = theirs[1];
-        let captains = resolve_captains(&order, &picks, bot_mask, &sealed);
-        assert_eq!(captains[human], EMPTY);
+        // A sealed slot the seat does not own counts as no choice.
+        sealed[decided] = theirs[1];
+        let captains = resolve_captains(&order, &picks, &sealed);
+        assert_eq!(captains[decided], mine[0]);
     }
 
     #[test]

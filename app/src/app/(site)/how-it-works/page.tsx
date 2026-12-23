@@ -25,7 +25,7 @@ const LAYERS: { name: Layer; role: string; jobs: string[] }[] = [
       "VRF deals the tokens and the draft order",
       "Picks are free and need no popups",
       "A crank keeps the clock, with no server",
-      "Captains stay sealed inside a TEE",
+      "Captains stay sealed in a TEE until the race",
       "The price oracle scores the race",
     ],
   },
@@ -60,7 +60,7 @@ const STEPS: { title: string; layer: Layer; body: string }[] = [
   {
     title: "The captain",
     layer: "MagicBlock",
-    body: "You wrap one of your picks, and its move counts twice. If you do not choose, your first pick is wrapped. The TEE refuses every read of the captains, including ours. Only the program opens them, when the race ends.",
+    body: "You wrap one of your picks, and its move counts twice. If you do not choose, the program takes your first pick, as it always does for bots. Until the race starts, the TEE refuses every read of the captains. Then the program opens them all at once, when nobody can change a choice any more, so the standings you watch are the real ones.",
   },
   {
     title: "The race",

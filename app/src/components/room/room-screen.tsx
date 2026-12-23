@@ -1,6 +1,6 @@
 "use client";
 
-import { SEATS } from "@bagdraft/sdk";
+import { SEATS, bagScores } from "@bagdraft/sdk";
 import Link from "next/link";
 import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react";
 
@@ -19,7 +19,7 @@ import { useRoomDriver } from "@/hooks/use-room-driver";
 import { useShownRoom } from "@/hooks/use-shown-room";
 import { finishLeftRooms } from "@/lib/finish-rooms";
 import { usd } from "@/lib/format";
-import { finalRanking, racingTotals, viewRoom } from "@/lib/game";
+import { finalRanking, viewRoom } from "@/lib/game";
 import type { Days } from "@/lib/market";
 import { useWallet } from "@/lib/wallet";
 import { Scene, type SceneHandle } from "@/scene/scene";
@@ -80,7 +80,7 @@ export function RoomScreen({ id, days: daysFromServer }: RoomScreenProps) {
   const racing = latestGame?.state === "live";
   const prices = usePrices(game?.pack ?? null, racing || game?.state === "drafting");
   const totals = useMemo(
-    () => (room && live && prices.length > 0 ? racingTotals(room.account, prices) : null),
+    () => (room && live && prices.length > 0 ? bagScores(room.account, prices) : null),
     [room, live, prices],
   );
   const wrapping = useDelayed(game?.draftDone ?? false, LANDING_MS);
@@ -171,7 +171,6 @@ export function RoomScreen({ id, days: daysFromServer }: RoomScreenProps) {
           pack={pack}
           prices={prices}
           totals={totals}
-          captain={captain.slot}
           onSnowball={throwSnowball}
         />
       );

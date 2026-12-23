@@ -29,6 +29,9 @@ async function dataUrl(file: string): Promise<string> {
 /** A player's face by seat, and a token's ornament by its place in the catalog. */
 export const loadFace = (seat: number) => dataUrl(`faces/${seat}.png`);
 export const loadOrnament = (token: number) => dataUrl(`ornaments/${token}.png`);
+/** A seat's sled on its shadow, and the part of the bag that covers what lies in it. */
+export const loadSled = (seat: number) => dataUrl(`sleds/${seat}.png`);
+export const loadBagFront = () => dataUrl("sleds/front.png");
 
 /** Darkens the side of the night scene that carries the words, as the landing page does. */
 const NIGHT_SHADE =

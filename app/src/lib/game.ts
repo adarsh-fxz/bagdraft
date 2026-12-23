@@ -1,3 +1,4 @@
+import { BN } from "@anchor-lang/core";
 import {
   EMPTY,
   PACK_SIZE,
@@ -99,6 +100,33 @@ export function viewRoom(
     matchSeconds: account.matchSeconds,
     pot: payouts(account).pot,
   };
+}
+
+/** A pick that has been sent and that the chain has not recorded yet. */
+export interface PendingPick {
+  slot: number;
+  /** The turn it was made for. */
+  pickNo: number;
+}
+
+/**
+ * The room as it will be once the player's own pick lands, so that the game answers a
+ * click at once. It only holds for the turn the pick was made for: as soon as the chain
+ * has recorded any pick there, the chain's own state counts.
+ */
+export function withPick(
+  room: RoomSnapshot,
+  pending: PendingPick | null,
+  now: number,
+): RoomSnapshot {
+  const { account } = room;
+  if (!pending || roomState(account) !== "drafting" || account.pickNo !== pending.pickNo) {
+    return room;
+  }
+  const picks = [...account.picks];
+  picks[pending.pickNo] = pending.slot;
+  const turnStartedAt = new BN(Math.floor(now));
+  return { ...room, account: { ...account, picks, pickNo: pending.pickNo + 1, turnStartedAt } };
 }
 
 /** Seats that pick next, starting with the one on the clock. */

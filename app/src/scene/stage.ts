@@ -21,7 +21,7 @@ import {
 import { type SpriteName, Sprites } from "./sprites";
 import { START, raceScaleFor } from "./track";
 import { type Frame, type View, createView } from "./view";
-import { DEAL_FINISHED, type World, newWorld, settle } from "./world";
+import { DEAL_FINISHED, type World, emptyBags, newWorld, settle } from "./world";
 
 /** The longest step the physics takes at once. */
 const MAX_STEP = 1 / 120;
@@ -136,12 +136,17 @@ export class Stage {
       if (!instant) arrive(world, seat, seat < 3);
     }
 
+    // The player's own pick is shown before the chain has it. If it did not count, every bag
+    // goes back to what the chain says.
+    const kept = previous.picks.every(({ slot }, index) => model.picks[index]?.slot === slot);
+    if (!kept) emptyBags(world);
+    const shown = kept ? previous.picks.length : 0;
     // One pick at a time is thrown; a backlog, such as after a reload, is just placed.
-    const fresh = model.picks.length - previous.picks.length;
-    for (let index = previous.picks.length; index < model.picks.length; index++) {
+    const fresh = model.picks.length - shown;
+    for (let index = shown; index < model.picks.length; index++) {
       const { slot, seat } = model.picks[index]!;
       const place = model.picks.slice(0, index).filter((pick) => pick.seat === seat).length;
-      if (instant || fresh > 2) settle(world, slot, seat, place);
+      if (instant || !kept || fresh > 2) settle(world, slot, seat, place);
       else throwPick(world, model, { slot, seat, index: place }, orientation);
     }
 

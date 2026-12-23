@@ -9,7 +9,7 @@ import {
   catalogToken,
   displayPrice,
 } from "@bagdraft/sdk";
-import { type PointerEvent, useMemo, useRef, useState } from "react";
+import { type PointerEvent, useMemo, useRef } from "react";
 
 import { Countdown, CountdownBar, Headline } from "@/components/game/headline";
 import { at } from "@/components/game/stage-position";
@@ -20,7 +20,7 @@ import { useOrientation } from "@/hooks/use-orientation";
 import { useObservedPrices } from "@/hooks/use-observed-prices";
 import { client } from "@/lib/chain";
 import { PlayerError } from "@/lib/errors";
-import { type Game, upcomingSeats } from "@/lib/game";
+import { type Game, type PendingPick, upcomingSeats } from "@/lib/game";
 import { priceLine } from "@/lib/price-line";
 import { send } from "@/lib/rollup";
 import { TIER_TEXT } from "@/lib/tiers";
@@ -47,14 +47,15 @@ interface DraftScreenProps {
   days: DayPrices;
   focus: number | null;
   onFocus: (slot: number) => void;
+  /** Shows the player's pick before the chain has recorded it, or takes it back. */
+  onPending: (pick: PendingPick | null) => void;
 }
 
 /** The tree: whoever is on the clock takes one ornament. */
 export function DraftScreen(props: DraftScreenProps) {
-  const { room, game, pack, player, prices, days, focus, onFocus } = props;
+  const { room, game, pack, player, prices, days, focus, onFocus, onPending } = props;
   const { onClock, me } = game;
   const { busy, error, run } = useAction<"pick">();
-  const [picked, setPicked] = useState<number | null>(null);
   const myTurn = onClock !== null && onClock === me;
   const pickNo = game.picks.length;
 
@@ -83,9 +84,14 @@ export function DraftScreen(props: DraftScreenProps) {
         if (!sessionLive(player)) {
           throw new PlayerError("Your wallet session ended. Renew it at the top to keep picking.");
         }
-        setPicked(slot);
-        const instruction = await client.pickIx({ ...actingAs(player), roomId: room.id, slot });
-        await send("er", [instruction], player.signer);
+        onPending({ slot, pickNo });
+        try {
+          const instruction = await client.pickIx({ ...actingAs(player), roomId: room.id, slot });
+          await send("er", [instruction], player.signer);
+        } catch (cause) {
+          onPending(null);
+          throw cause;
+        }
       },
       "That pick did not land. Pick again before the clock runs out.",
     );
@@ -95,7 +101,7 @@ export function DraftScreen(props: DraftScreenProps) {
   const turnsAway = me === null ? -1 : queue.indexOf(me);
   const symbol = focus === null ? "" : catalogToken(pack[focus]!).symbol;
   const label = (() => {
-    if (myTurn) return busy && picked !== null ? "Drafting…" : `Draft ${symbol}`;
+    if (myTurn) return busy ? "Drafting…" : `Draft ${symbol}`;
     if (me === null) return "You are watching";
     if (turnsAway === 1) return "You’re next";
     if (turnsAway > 1) return `You pick in ${turnsAway}`;

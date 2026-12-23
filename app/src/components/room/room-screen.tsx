@@ -17,9 +17,10 @@ import { usePrices } from "@/hooks/use-prices";
 import { useRoom } from "@/hooks/use-room";
 import { useRoomDriver } from "@/hooks/use-room-driver";
 import { useShownRoom } from "@/hooks/use-shown-room";
+import { chainNow } from "@/lib/clock";
 import { finishLeftRooms } from "@/lib/finish-rooms";
 import { usd } from "@/lib/format";
-import { finalRanking, isOver, racePrices, viewRoom } from "@/lib/game";
+import { type PendingPick, finalRanking, isOver, racePrices, viewRoom, withPick } from "@/lib/game";
 import type { Days } from "@/lib/market";
 import { useWallet } from "@/lib/wallet";
 import { Scene, type SceneHandle } from "@/scene/scene";
@@ -61,7 +62,12 @@ const roomsLink = (label: string) => (
 
 /** One room from the first seat to the payout, on one scene that never unmounts. */
 export function RoomScreen({ id, days: daysFromServer }: RoomScreenProps) {
-  const { room: latest, error } = useRoom(useMemo(() => BigInt(id), [id]));
+  const { room: recorded, error } = useRoom(useMemo(() => BigInt(id), [id]));
+  const [pending, setPending] = useState<PendingPick | null>(null);
+  const latest = useMemo(
+    () => recorded && withPick(recorded, pending, chainNow()),
+    [recorded, pending],
+  );
   const room = useShownRoom(latest);
   const config = useConfig();
   const player = useWallet((state) => state.player);
@@ -72,7 +78,7 @@ export function RoomScreen({ id, days: daysFromServer }: RoomScreenProps) {
   const scene = useRef<SceneHandle>(null);
 
   useEffect(load, [load]);
-  useRoomDriver(latest, config, driver);
+  useRoomDriver(recorded, config, driver);
 
   const viewer = player?.authority ?? null;
   const game = useMemo(() => room && viewRoom(room, viewer), [room, viewer]);
@@ -106,13 +112,14 @@ export function RoomScreen({ id, days: daysFromServer }: RoomScreenProps) {
     () =>
       sceneModel(game, {
         focus,
-        captain: captain.slot,
+        // The box closes at once; its button says when the choice is sealed.
+        captain: captain.wrapping ?? captain.slot,
         wrapping,
         totals: totals ?? [],
         over,
         winner: room && finished ? finalRanking(room.account)[0]! : null,
       }),
-    [game, focus, captain.slot, wrapping, totals, over, room, finished],
+    [game, focus, captain.wrapping, captain.slot, wrapping, totals, over, room, finished],
   );
 
   // The race stays on screen after its end until the field is across the finish line.
@@ -199,6 +206,7 @@ export function RoomScreen({ id, days: daysFromServer }: RoomScreenProps) {
               days={days}
               focus={focus}
               onFocus={setChosen}
+              onPending={setPending}
             />
             <SledNames game={game} />
           </>

@@ -129,3 +129,9 @@ export function newWorld(): World {
 export function settle(world: World, slot: number, seat: number, index: number): void {
   world.bags[seat]![index] = restingBall(slot, index);
 }
+
+/** Takes every picked ornament out of the bags and out of the air. */
+export function emptyBags(world: World): void {
+  world.bags = world.bags.map(newBag);
+  world.flying = [];
+}

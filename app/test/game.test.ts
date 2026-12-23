@@ -1,9 +1,10 @@
-import type { RoomAccount } from "@bagdraft/sdk";
+import type { RoomAccount, RoomSnapshot } from "@bagdraft/sdk";
+import { Keypair, PublicKey } from "@solana/web3.js";
 import { describe, expect, it } from "vitest";
 
 import { percentAxis, smoothPath } from "../src/lib/chart";
 import { ago, duration, price } from "../src/lib/format";
-import { finalRanking, racePrices, ranking } from "../src/lib/game";
+import { finalRanking, racePrices, ranking, viewRoom, withPick } from "../src/lib/game";
 import { priceLine } from "../src/lib/price-line";
 import { addSample, calm, calmStep, endWith, newHistory, trailOf } from "../src/lib/race-history";
 import { postOnX, shareText } from "../src/lib/share";
@@ -147,6 +148,55 @@ describe("the end of a race", () => {
     expect(racePrices(room("live"), live)).toBe(live);
     expect(racePrices(room("ended"), live)).toEqual([102n, 100n, 98n]);
     expect(racePrices(room("settled"), live)).toEqual([102n, 100n, 98n]);
+  });
+});
+
+describe("a pick that is on its way", () => {
+  const EMPTY = 255;
+  const you = Keypair.generate().publicKey;
+  const roomAfter = (picks: number[], state = "drafting") =>
+    ({
+      id: 1n,
+      delegated: true,
+      account: {
+        state: { [state]: {} },
+        seats: [you, ...Array.from({ length: 5 }, () => PublicKey.default)],
+        seatCount: 6,
+        botMask: 0b111110,
+        order: [1, 0, 2, 3, 4, 5],
+        pack: Array.from({ length: 18 }, (_, slot) => slot),
+        picks: [...picks, ...new Array<number>(18 - picks.length).fill(EMPTY)],
+        pickNo: picks.length,
+        captains: new Array<number>(6).fill(EMPTY),
+        pickSeconds: 10,
+        botPickSeconds: 2,
+        buyIn: 1n,
+        turnStartedAt: 100n,
+        liveAt: 0n,
+        endsAt: 0n,
+      },
+    }) as unknown as RoomSnapshot;
+  const pending = { slot: 4, pickNo: 1 };
+
+  it("is in the player's bag at once, and the next seat is on the clock", () => {
+    const before = roomAfter([9]);
+    expect(viewRoom(before, you).onClock).toBe(0);
+    const game = viewRoom(withPick(before, pending, 105.7), you);
+    expect(game.seats[0]!.slots).toEqual([4]);
+    expect(game.onClock).toBe(2);
+    expect(game.turnStartedAt).toBe(105);
+    // The chain's own record is left alone.
+    expect(before.account.picks[1]).toBe(EMPTY);
+  });
+
+  it("gives way as soon as the chain has recorded that turn, whatever it recorded", () => {
+    const landed = roomAfter([9, 4]);
+    expect(withPick(landed, pending, 106)).toBe(landed);
+    const tooLate = roomAfter([9, 12]);
+    expect(viewRoom(withPick(tooLate, pending, 106), you).seats[0]!.slots).toEqual([12]);
+    expect(withPick(roomAfter([9], "live"), pending, 106).account.pickNo).toBe(1);
+    const nothing = roomAfter([9]);
+    expect(withPick(nothing, null, 106)).toBe(nothing);
   });
 });
 

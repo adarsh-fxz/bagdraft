@@ -19,13 +19,12 @@ import { fly, gust, launch, shakeNeighbours, swing } from "./physics/ornament";
 import { TRACK_SPEED, stepSled } from "./physics/sled";
 import {
   COAST_BRAKING,
-  FINISH_LAID_SECONDS,
+  FINISH_APPROACH_SECONDS,
   SLED_NOSE,
   START,
   laneOf,
   raceScaleFor,
   seatLane,
-  secondsLeft,
 } from "./track";
 import type { FlyingOrnament, World } from "./world";
 import { settle } from "./world";
@@ -152,19 +151,18 @@ export function throwSnowball(
 }
 
 /**
- * Lays the finish line on the snow shortly before the bell, where the leading sled will be
- * when it rings. From there on the line moves only with the ground. Once a sled has crossed
- * it, the field coasts to a stop. Returns how hard it is braking.
+ * Lays the finish line on the snow ahead of the leading sled once the result is known.
+ * From there on the line moves only with the ground. Once a sled has crossed it, the field
+ * coasts to a stop. Returns how hard it is braking.
  */
-function stepFinish(world: World, endsAt: number | null, dt: number): number {
+function stepFinish(world: World, over: boolean, dt: number): number {
   const racing = world.groundSpeed === TRACK_SPEED;
   if (racing) {
     const nose = Math.max(...world.sleds.map((sled) => sled.x ?? -Infinity)) + SLED_NOSE;
     const front = world.camera + nose;
     if (world.finishLine === null) {
-      const seconds = secondsLeft(endsAt);
-      if (seconds > FINISH_LAID_SECONDS || front === -Infinity) return 0;
-      world.finishLine = front + TRACK_SPEED * seconds;
+      if (!over || front === -Infinity) return 0;
+      world.finishLine = front + TRACK_SPEED * FINISH_APPROACH_SECONDS;
     }
     if (front < world.finishLine) return 0;
   }
@@ -187,7 +185,7 @@ export function stepRace(
   onImpact: (speed: number) => void,
 ): void {
   world.camera += world.groundSpeed * dt;
-  const braking = stepFinish(world, model.endsAt, dt);
+  const braking = stepFinish(world, model.over, dt);
   const parked = world.groundSpeed === 0;
   const roughness = world.groundSpeed / TRACK_SPEED;
   const scale = raceScaleFor(model.totals, orientation);

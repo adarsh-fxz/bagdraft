@@ -11,6 +11,8 @@ export interface SceneView {
   wrapping: boolean;
   /** Bag returns in ppm. */
   totals: readonly number[];
+  /** The race is over and `totals` are the final ones. */
+  over: boolean;
   winner: number | null;
 }
 
@@ -43,6 +45,7 @@ export function sceneModel(game: Game | null, view: SceneView): SceneModel {
     captain: view.captain,
     totals: view.totals.map((total) => total / PPM_PER_PERCENT),
     endsAt: game.state === "live" ? game.endsAt : null,
+    over: view.over,
     winner: view.winner,
   };
 }

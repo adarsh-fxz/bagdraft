@@ -110,6 +110,21 @@ export function upcomingSeats(room: RoomAccount, count: number): number[] {
   return seats;
 }
 
+/** Whether the program has recorded the finish prices and the result. */
+export const isOver = (state: RoomStateName | undefined): boolean =>
+  state === "ended" || state === "settled";
+
+/**
+ * The prices a race is shown at: the live ones, then the ones the program recorded at the
+ * finish. The race therefore ends on exactly the scores that are published after it.
+ */
+export function racePrices(
+  latest: RoomAccount,
+  live: readonly (bigint | null)[],
+): readonly (bigint | null)[] {
+  return isOver(roomState(latest)) ? latest.exitPrices.map(toBigInt) : live;
+}
+
 /** Return of a drafted token since the opening bell in ppm; null while its price loads. */
 export function slotReturn(
   room: RoomAccount,

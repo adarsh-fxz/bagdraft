@@ -64,7 +64,7 @@ export interface World {
   camera: number;
   /** How fast the ground passes under the camera, in track units per second. */
   groundSpeed: number;
-  /** Where the finish line lies on the ground; null until the race is nearly over. */
+  /** Where the finish line lies on the ground; null until the race is over. */
   finishLine: number | null;
   /** Track units per percent of return; follows the spread of the field. */
   raceScale: number | null;

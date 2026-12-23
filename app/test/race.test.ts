@@ -1,10 +1,11 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import { MEDLEY, MEDLEY_SECONDS, carolAt } from "../src/audio/carols";
 import { EMPTY_SCENE, type SceneModel } from "../src/scene/model";
 import { TRACK_SPEED } from "../src/scene/physics/sled";
 import { stepRace } from "../src/scene/simulate";
 import {
+  FINISH_APPROACH_SECONDS,
   LANES,
   SLED_NOSE,
   START,
@@ -52,27 +53,30 @@ describe("race track", () => {
 
 describe("the finish line", () => {
   const STEP = 1 / 120;
-  const RACE_SECONDS = 10;
+  /** When the race's result reaches the browser, in seconds. */
+  const RESULT_KNOWN = 11.3;
   const NAMES = ["You", "Bot 1", "Bot 2", "Bot 3", "Bot 4", "Bot 5"];
 
-  beforeEach(() => void vi.useFakeTimers({ now: 1_000_000_000 }));
-  afterEach(() => void vi.useRealTimers());
-
-  /** Runs a race whose lead keeps changing, and records every step near its end. */
+  /**
+   * Runs a race whose lead keeps changing. The program's final prices arrive a moment after
+   * the clock has run out and turn the order around one last time.
+   */
   function race(orientation: "landscape" | "portrait", spread: number) {
     const world = newWorld();
-    const model: SceneModel = {
-      ...EMPTY_SCENE,
-      phase: "race",
-      names: NAMES,
-      endsAt: Date.now() / 1000 + RACE_SECONDS,
-    };
+    const final = [0.3, 1.1, -0.2, 0, 0.8, -0.6].map((share) => share * spread);
     const records: { time: number; line: number | null; camera: number; noses: number[] }[] = [];
-    for (let time = 0; time < RACE_SECONDS + 6; time += STEP) {
+    for (let time = 0; time < RESULT_KNOWN + 7; time += STEP) {
       const sway = Math.sin(time * 1.7) * spread * 0.15;
-      const totals = [spread + sway, spread - sway, 0.1 * spread, 0, -0.3 * spread, -0.6 * spread];
-      stepRace(world, { ...model, totals }, orientation, STEP, vi.fn(), vi.fn());
-      vi.advanceTimersByTime(STEP * 1000);
+      const live = [spread + sway, spread - sway, 0.1 * spread, 0, -0.3 * spread, -0.6 * spread];
+      const over = time >= RESULT_KNOWN;
+      const model: SceneModel = {
+        ...EMPTY_SCENE,
+        phase: "race",
+        names: NAMES,
+        totals: over ? final : live,
+        over,
+      };
+      stepRace(world, model, orientation, STEP, vi.fn(), vi.fn());
       records.push({
         time,
         line: world.finishLine,
@@ -80,25 +84,42 @@ describe("the finish line", () => {
         noses: world.sleds.map((sled) => world.camera + sled.x! + SLED_NOSE),
       });
     }
-    return { world, records };
+    return { world, records, final };
   }
+
+  const order = (values: readonly number[]) =>
+    values.map((_, seat) => seat).sort((a, b) => values[b]! - values[a]!);
 
   for (const orientation of ["landscape", "portrait"] as const) {
     for (const spread of [0.05, 0.4, 6]) {
-      it(`stays on the snow and is crossed at the bell (${orientation}, ${spread}%)`, () => {
-        const { world, records } = race(orientation, spread);
+      it(`is crossed in the final order, which then holds (${orientation}, ${spread}%)`, () => {
+        const { world, records, final } = race(orientation, spread);
         const laid = records.filter(({ line }) => line !== null);
-        // It is one place on the ground from the moment it is laid, whatever the sleds do.
+        // No line before the result is known, then one place on the ground.
+        expect(laid[0]!.time).toBeCloseTo(RESULT_KNOWN, 1);
         expect(new Set(laid.map(({ line }) => line)).size).toBe(1);
         const line = laid[0]!.line!;
         // It is laid out of sight, far ahead of the camera.
-        expect(line - laid[0]!.camera).toBeGreaterThan(2.5 * TRACK_SPEED);
+        expect(line - laid[0]!.camera).toBeGreaterThan(2 * TRACK_SPEED);
 
         const crossed = records.find(({ noses }) => Math.max(...noses) >= line)!;
-        expect(Math.abs(crossed.time - RACE_SECONDS)).toBeLessThan(0.35);
+        const approach = crossed.time - RESULT_KNOWN;
+        expect(Math.abs(approach - FINISH_APPROACH_SECONDS)).toBeLessThan(0.6);
+
+        // From the line on the field stands in its final order, and hardly shifts.
+        const after = records.filter(({ time }) => time >= crossed.time);
+        const settled = records.at(-1)!;
+        for (const { camera, noses } of after) {
+          expect(order(noses)).toEqual(order(final));
+          noses.forEach((nose, seat) =>
+            expect(Math.abs(nose - camera - (settled.noses[seat]! - settled.camera))).toBeLessThan(
+              2,
+            ),
+          );
+        }
         // Everyone gets across before the field has stopped.
         expect(world.groundSpeed).toBe(0);
-        for (const nose of records.at(-1)!.noses) expect(nose).toBeGreaterThan(line);
+        for (const nose of settled.noses) expect(nose).toBeGreaterThan(line);
       });
     }
   }

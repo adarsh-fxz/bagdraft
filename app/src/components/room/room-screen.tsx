@@ -19,10 +19,11 @@ import { useRoomDriver } from "@/hooks/use-room-driver";
 import { useShownRoom } from "@/hooks/use-shown-room";
 import { finishLeftRooms } from "@/lib/finish-rooms";
 import { usd } from "@/lib/format";
-import { finalRanking, viewRoom } from "@/lib/game";
+import { finalRanking, isOver, racePrices, viewRoom } from "@/lib/game";
 import type { Days } from "@/lib/market";
 import { useWallet } from "@/lib/wallet";
 import { Scene, type SceneHandle } from "@/scene/scene";
+import { FINISH_APPROACH_SECONDS } from "@/scene/track";
 
 import { CaptainScreen } from "./captain-screen";
 import { DraftScreen } from "./draft-screen";
@@ -78,7 +79,12 @@ export function RoomScreen({ id, days: daysFromServer }: RoomScreenProps) {
   const latestGame = useMemo(() => latest && viewRoom(latest, viewer), [latest, viewer]);
   const live = game?.state === "live";
   const racing = latestGame?.state === "live";
-  const prices = usePrices(game?.pack ?? null, racing || game?.state === "drafting");
+  const over = isOver(latestGame?.state);
+  const livePrices = usePrices(game?.pack ?? null, racing || game?.state === "drafting");
+  const prices = useMemo(
+    () => (latest ? racePrices(latest.account, livePrices) : livePrices),
+    [latest, livePrices],
+  );
   const totals = useMemo(
     () => (room && live && prices.length > 0 ? bagScores(room.account, prices) : null),
     [room, live, prices],
@@ -95,7 +101,7 @@ export function RoomScreen({ id, days: daysFromServer }: RoomScreenProps) {
     return game.pack.findIndex((_, slot) => !taken.has(slot));
   }, [game, chosen]);
 
-  const finished = game?.state === "ended" || game?.state === "settled";
+  const finished = isOver(game?.state);
   const model = useMemo(
     () =>
       sceneModel(game, {
@@ -103,13 +109,16 @@ export function RoomScreen({ id, days: daysFromServer }: RoomScreenProps) {
         captain: captain.slot,
         wrapping,
         totals: totals ?? [],
+        over,
         winner: room && finished ? finalRanking(room.account)[0]! : null,
       }),
-    [game, focus, captain.slot, wrapping, totals, room, finished],
+    [game, focus, captain.slot, wrapping, totals, over, room, finished],
   );
 
-  useRoomSounds(latestGame);
-  useRaceMusic(racing ? latestGame.liveAt : null);
+  // The race stays on screen after its end until the field is across the finish line.
+  const crossed = useDelayed(live && over, FINISH_APPROACH_SECONDS * 1_000);
+  useRoomSounds(latestGame, crossed);
+  useRaceMusic(game && live && !crossed ? game.liveAt : null);
 
   const paidOut = latestGame?.state === "settled" && latestGame.me !== null;
   useEffect(() => {
@@ -171,6 +180,7 @@ export function RoomScreen({ id, days: daysFromServer }: RoomScreenProps) {
           pack={pack}
           prices={prices}
           totals={totals}
+          finalOrder={latest && over ? finalRanking(latest.account) : null}
           onSnowball={throwSnowball}
         />
       );

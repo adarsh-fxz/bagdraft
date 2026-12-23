@@ -20,14 +20,16 @@ interface RaceScreenProps {
   prices: readonly (bigint | null)[];
   /** Bag returns in ppm; null until the first prices arrive. */
   totals: readonly number[] | null;
+  /** The published order once the race has ended; prices and totals are then final too. */
+  finalOrder: readonly number[] | null;
   onSnowball: (seat: number) => void;
 }
 
-function RaceClock({ endsAt }: { endsAt: number }) {
+function RaceClock({ endsAt, over }: { endsAt: number; over: boolean }) {
   const left = endsAt - useNow();
   return (
     <div className="pointer-events-none! absolute top-4 left-130 mt-(--lift) flex -translate-x-1/2 items-baseline gap-3 portrait:top-17.5 portrait:left-4 portrait:translate-x-0 portrait:gap-2">
-      {left > 0 ? (
+      {left > 0 && !over ? (
         <>
           <span
             role="timer"
@@ -48,10 +50,11 @@ function RaceClock({ endsAt }: { endsAt: number }) {
 
 /** Six sleds on live prices, with the standings beside the track. */
 export function RaceScreen(props: RaceScreenProps) {
-  const { room, game, pack, prices, totals, onSnowball } = props;
+  const { room, game, pack, prices, totals, finalOrder, onSnowball } = props;
+  const over = finalOrder !== null;
   const percents = totals?.map((total) => total / PPM_PER_PERCENT) ?? null;
-  const history = useRaceHistory(game, percents);
-  const order = ranking(totals ?? game.seats.map(() => 0));
+  const history = useRaceHistory(game, percents, over);
+  const order = finalOrder ?? ranking(totals ?? game.seats.map(() => 0));
   const leader = order[0]!;
   const { me } = game;
   const place = me === null ? 0 : order.indexOf(me) + 1;
@@ -73,7 +76,7 @@ export function RaceScreen(props: RaceScreenProps) {
 
   return (
     <>
-      <RaceClock endsAt={game.endsAt} />
+      <RaceClock endsAt={game.endsAt} over={over} />
       <section className="absolute top-25 right-10 bottom-8 mr-(--reach) flex w-90 flex-col rounded-2xl bg-board p-5 pb-4 shadow-panel portrait:right-auto portrait:left-1/2 portrait:top-135 portrait:bottom-2 portrait:w-[min(100vw-16px,var(--u)*46)] portrait:-translate-x-1/2 portrait:p-3 portrait:pb-2">
         <h2 className="px-1 font-display text-2xl font-extrabold portrait:hidden">{title}</h2>
         <RaceChart

@@ -87,8 +87,12 @@ export function tickLabel(value: number, step: number): string {
 
 /** From a racing sled's centre to the front of its runners, in track units. */
 export const SLED_NOSE = 7.5;
-/** The finish line is laid on the snow this long before the bell, still out of view. */
-export const FINISH_LAID_SECONDS = 4;
+/**
+ * The finish line is laid on the snow once the result is known, still out of view, and the
+ * leading sled reaches it this much later. By then every sled is where its final score
+ * puts it, so nothing changes any more after the line.
+ */
+export const FINISH_APPROACH_SECONDS = 2.4;
 /** After the finish the field coasts this far: enough for the last sled to cross as well. */
 const COAST_DISTANCE = 78;
 /** Slows the ground from racing speed to a stop over that distance. */

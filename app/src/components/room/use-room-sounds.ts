@@ -8,8 +8,11 @@ import type { Game } from "@/lib/game";
 
 const HURRY_SECONDS = 3;
 
-/** Plays the sounds of a room: the deal, each pick, the last seconds of a turn, the bells. */
-export function useRoomSounds(game: Game | null): void {
+/**
+ * Plays the sounds of a room: the deal, each pick, the last seconds of a turn, the bells.
+ * The final bell rings when the field has `crossed` the finish line.
+ */
+export function useRoomSounds(game: Game | null, crossed: boolean): void {
   const previous = useRef<Game | null>(null);
 
   useEffect(() => {
@@ -21,10 +24,12 @@ export function useRoomSounds(game: Game | null): void {
     if (pick && game.picks.length > before.picks.length) {
       playEffect(pick.seat === game.me ? "myPick" : "rivalPick");
     }
-    if (game.state !== before.state && (game.state === "live" || game.state === "ended")) {
-      playEffect("bell");
-    }
+    if (game.state === "live" && before.state !== "live") playEffect("bell");
   }, [game]);
+
+  useEffect(() => {
+    if (crossed) playEffect("bell");
+  }, [crossed]);
 
   const myTurnEnds =
     game && game.onClock !== null && game.onClock === game.me

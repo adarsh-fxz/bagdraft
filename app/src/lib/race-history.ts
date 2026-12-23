@@ -30,6 +30,22 @@ export function addSample(
   return [...history, sample];
 }
 
+/**
+ * Ends the history on the final result. A sample taken just before it makes room, because
+ * the line has to end where the published scores are.
+ */
+export function endWith(
+  history: readonly RaceSample[],
+  final: RaceSample,
+  interval: number,
+): readonly RaceSample[] {
+  const last = history.at(-1);
+  if (last?.at === final.at && last.totals.every((total, seat) => total === final.totals[seat])) {
+    return history;
+  }
+  return [...history.filter(({ at }) => at === 0 || final.at - at >= interval), final];
+}
+
 export interface Trail {
   /** Runs that were watched without a break. */
   watched: ChartPoint[][];

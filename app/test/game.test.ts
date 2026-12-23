@@ -1,10 +1,11 @@
+import type { RoomAccount } from "@bagdraft/sdk";
 import { describe, expect, it } from "vitest";
 
 import { percentAxis, smoothPath } from "../src/lib/chart";
 import { ago, duration, price } from "../src/lib/format";
-import { ranking } from "../src/lib/game";
+import { finalRanking, racePrices, ranking } from "../src/lib/game";
 import { priceLine } from "../src/lib/price-line";
-import { addSample, calm, newHistory, trailOf } from "../src/lib/race-history";
+import { addSample, calm, endWith, newHistory, trailOf } from "../src/lib/race-history";
 import { type SceneView, sceneModel } from "../src/components/room/scene-model";
 
 describe("charts", () => {
@@ -43,6 +44,18 @@ describe("race history", () => {
     const one = addSample(start, { at: 1, totals: [1, 0, 0, 0, 0, 0] }, 1);
     expect(one).toHaveLength(2);
     expect(addSample(one, { at: 1.4, totals: [2, 0, 0, 0, 0, 0] }, 1)).toBe(one);
+  });
+
+  it("ends exactly on the final result, also right after another sample", () => {
+    const history = [0, 57, 58.1, 59.2].map((at) => ({ at, totals: [at] }));
+    const ended = endWith(history, { at: 60, totals: [7] }, 1);
+    expect(ended.map(({ at }) => at)).toEqual([0, 57, 58.1, 60]);
+    expect(ended.at(-1)!.totals).toEqual([7]);
+    // A late sample at the bell itself is replaced, and repeating the result changes nothing.
+    expect(endWith([...history, { at: 60, totals: [3] }], { at: 60, totals: [7] }, 1)).toEqual(
+      ended,
+    );
+    expect(endWith(ended, { at: 60, totals: [7] }, 1)).toBe(ended);
   });
 
   it("marks the time nobody watched as a gap", () => {
@@ -98,14 +111,38 @@ describe("a token's price line", () => {
   });
 });
 
+describe("the end of a race", () => {
+  it("moves from the live prices to the ones the program recorded", () => {
+    const live = [101n, null, 99n];
+    const room = (state: string) =>
+      ({ state: { [state]: {} }, exitPrices: [102n, 100n, 98n] }) as unknown as RoomAccount;
+    expect(racePrices(room("live"), live)).toBe(live);
+    expect(racePrices(room("ended"), live)).toEqual([102n, 100n, 98n]);
+    expect(racePrices(room("settled"), live)).toEqual([102n, 100n, 98n]);
+  });
+});
+
 describe("ranking", () => {
+  it("follows the program for the paid places, also on a tie", () => {
+    const scores = [5n, 9n, 5n, -1n, 9n, 0n];
+    const room = { winner: 4, runnerUp: 1, scores } as unknown as RoomAccount;
+    expect(finalRanking(room)).toEqual([4, 1, 0, 2, 5, 3]);
+  });
+
   it("orders seats by total and keeps seat order on a tie", () => {
     expect(ranking([5, 9, 5, -1, 9, 0])).toEqual([1, 4, 0, 2, 5, 3]);
   });
 });
 
 describe("the scene", () => {
-  const view: SceneView = { focus: null, captain: null, wrapping: false, totals: [], winner: null };
+  const view: SceneView = {
+    focus: null,
+    captain: null,
+    wrapping: false,
+    totals: [],
+    over: false,
+    winner: null,
+  };
   const game = {
     id: 1n,
     state: "drafting",
@@ -145,6 +182,8 @@ describe("the scene", () => {
     expect(model.phase).toBe("race");
     expect(model.totals).toEqual([1.2345, -0.05]);
     expect(model.endsAt).toBe(120);
+    expect(model.over).toBe(false);
+    expect(sceneModel({ ...game, state: "live" }, { ...view, over: true }).over).toBe(true);
     expect(model.bots).toEqual([1]);
   });
 });

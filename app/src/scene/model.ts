@@ -31,6 +31,8 @@ export interface SceneModel {
   totals: readonly number[];
   /** When the race ends, in unix seconds; null outside a race. */
   endsAt: number | null;
+  /** The race is over and `totals` are the final ones, so the field may finish. */
+  over: boolean;
   winner: number | null;
 }
 
@@ -46,6 +48,7 @@ export const EMPTY_SCENE: SceneModel = {
   captain: null,
   totals: [],
   endsAt: null,
+  over: false,
   winner: null,
 };
 

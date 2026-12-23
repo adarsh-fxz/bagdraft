@@ -39,9 +39,9 @@ pub const CATALOG: [Token; 36] = [
         feed: pubkey!("BYcDWZKZcGo8y3252xkK9ZrLoRoeMFaixWD6SoeW12fs"),
         tier: 0,
     },
-    // DOGE
+    // BCH
     Token {
-        feed: pubkey!("Gi5NTTpv9bzBQTgjKyqczJPtSbH1ojebLFgRrP3JKZYZ"),
+        feed: pubkey!("a4Zj6ZkuzniMBqdN6JDpEkTEuLQKd3THxydXnbpqzH8"),
         tier: 0,
     },
     // ADA
@@ -69,7 +69,7 @@ pub const CATALOG: [Token; 36] = [
         feed: pubkey!("FeiZJTC7NNRunM97X3tjDfQpocjx1AS1EGeT4o2DvykP"),
         tier: 0,
     },
-    // TON
+    // GRAM
     Token {
         feed: pubkey!("HUDNszzFSAkPpYb9BF9KYtiQZ5CFjyzzZknsYm5cLAto"),
         tier: 0,
@@ -129,9 +129,9 @@ pub const CATALOG: [Token; 36] = [
         feed: pubkey!("HDA7t8UxZibyevgrzGxh9cdwsVoWRLLPByPLdYj9bnXK"),
         tier: 1,
     },
-    // DRIFT
+    // NEAR
     Token {
-        feed: pubkey!("C2kx6UftgvUYF3ZsTTGnMCvT8GmbK79ZpDtoGr9yCWWz"),
+        feed: pubkey!("9Uz4aJ2LKfc6Dt4zByG6qRDVtGbHC2ZBHissoc9x343P"),
         tier: 1,
     },
     // BONK
@@ -154,9 +154,9 @@ pub const CATALOG: [Token; 36] = [
         feed: pubkey!("AuiyyRtjbTfrnoALr48n8yzXTNYN96Q2Rrh9bBirLHdc"),
         tier: 2,
     },
-    // FARTCOIN
+    // DOGE
     Token {
-        feed: pubkey!("CVFcoSKcJZGMDv9xJWNERXxHjs7KcT3RYBPLCHdG2Jok"),
+        feed: pubkey!("Gi5NTTpv9bzBQTgjKyqczJPtSbH1ojebLFgRrP3JKZYZ"),
         tier: 2,
     },
     // TRUMP

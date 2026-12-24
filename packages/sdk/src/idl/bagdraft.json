@@ -145,6 +145,84 @@
       ]
     },
     {
+      "name": "claim_name",
+      "docs": [
+        "Base. Gives the player's wallet a username, once and for good."
+      ],
+      "discriminator": [
+        198,
+        183,
+        177,
+        101,
+        183,
+        218,
+        69,
+        237
+      ],
+      "accounts": [
+        {
+          "name": "player",
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "name_record",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  110,
+                  97,
+                  109,
+                  101
+                ]
+              },
+              {
+                "kind": "arg",
+                "path": "name"
+              }
+            ]
+          }
+        },
+        {
+          "name": "profile",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  112,
+                  114,
+                  111,
+                  102,
+                  105,
+                  108,
+                  101
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "player"
+              }
+            ]
+          }
+        },
+        {
+          "name": "system_program",
+          "address": "11111111111111111111111111111111"
+        }
+      ],
+      "args": [
+        {
+          "name": "name",
+          "type": "string"
+        }
+      ]
+    },
+    {
       "name": "create_room",
       "docs": [
         "Base. Opens a room with the creator in seat 0."
@@ -1855,6 +1933,32 @@
       ]
     },
     {
+      "name": "NameRecord",
+      "discriminator": [
+        254,
+        22,
+        17,
+        161,
+        229,
+        49,
+        238,
+        105
+      ]
+    },
+    {
+      "name": "Profile",
+      "discriminator": [
+        184,
+        101,
+        165,
+        188,
+        95,
+        63,
+        127,
+        188
+      ]
+    },
+    {
       "name": "Room",
       "discriminator": [
         156,
@@ -1986,6 +2090,16 @@
       "code": 6020,
       "name": "Overflow",
       "msg": "Arithmetic overflow"
+    },
+    {
+      "code": 6021,
+      "name": "InvalidName",
+      "msg": "A username has 3 to 12 lowercase letters, numbers or underscores"
+    },
+    {
+      "code": 6022,
+      "name": "ReservedName",
+      "msg": "This username is reserved"
     }
   ],
   "types": [
@@ -2086,6 +2200,38 @@
           {
             "name": "tick_interval_slots",
             "type": "u32"
+          }
+        ]
+      }
+    },
+    {
+      "name": "NameRecord",
+      "docs": [
+        "Marks a username as taken. Its address comes from the name, so a name can exist only once.",
+        "Lives on Solana only."
+      ],
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "owner",
+            "type": "pubkey"
+          }
+        ]
+      }
+    },
+    {
+      "name": "Profile",
+      "docs": [
+        "The username of a wallet. Its address comes from the wallet, so a wallet can have only one.",
+        "Lives on Solana only."
+      ],
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "name",
+            "type": "string"
           }
         ]
       }

@@ -1,6 +1,7 @@
 export * from "./catalog";
 export * from "./client";
 export * from "./constants";
+export * from "./name";
 export * from "./oracle";
 export * from "./pda";
 export * from "./room";

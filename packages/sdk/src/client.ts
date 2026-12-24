@@ -11,8 +11,20 @@ import {
 import { type Cluster, DELEGATION_PROGRAM_ID, DEVNET_TEE } from "./constants";
 import type { Bagdraft } from "./idl/bagdraft";
 import idl from "./idl/bagdraft.json";
-import { configPda, crankPda, permissionPda, roomPda, roomVaultPda, sealsPda } from "./pda";
+import {
+  configPda,
+  crankPda,
+  namePda,
+  permissionPda,
+  profilePda,
+  roomPda,
+  roomVaultPda,
+  sealsPda,
+} from "./pda";
 import { type ConfigAccount, type RoomAccount, isBot } from "./room";
+
+/** The most accounts that one RPC request may ask for. */
+const MAX_ACCOUNTS = 100;
 
 type ProviderWallet = ConstructorParameters<typeof AnchorProvider>[1];
 
@@ -90,7 +102,42 @@ export class BagdraftClient {
     return this.base.coder.accounts.decode<RoomAccount>("room", data);
   }
 
+  /** The username of each wallet on Solana, in the same order; null for a wallet without one. */
+  async fetchNames(wallets: readonly PublicKey[]): Promise<(string | null)[]> {
+    const profiles = wallets.map(profilePda);
+    const batches: PublicKey[][] = [];
+    for (let start = 0; start < profiles.length; start += MAX_ACCOUNTS) {
+      batches.push(profiles.slice(start, start + MAX_ACCOUNTS));
+    }
+    const infos = await Promise.all(
+      batches.map((batch) => this.baseConnection.getMultipleAccountsInfo(batch)),
+    );
+    return infos
+      .flat()
+      .map(
+        (info) =>
+          info && this.base.coder.accounts.decode<{ name: string }>("profile", info.data).name,
+      );
+  }
+
+  /** Whether a wallet already holds this username. */
+  async isNameTaken(name: string): Promise<boolean> {
+    return (await this.baseConnection.getAccountInfo(namePda(name))) !== null;
+  }
+
   // Solana
+
+  /** Gives the player's wallet a username for good. The wallet signs and pays the rent. */
+  claimNameIx(args: { player: PublicKey; name: string }): Promise<TransactionInstruction> {
+    return this.base.methods
+      .claimName(args.name)
+      .accountsPartial({
+        player: args.player,
+        nameRecord: namePda(args.name),
+        profile: profilePda(args.player),
+      })
+      .instruction();
+  }
 
   createRoomIx(args: {
     creator: PublicKey;

@@ -26,6 +26,12 @@ export const roomVaultPda = (room: PublicKey) => find([text.encode("vault"), roo
 /** The room's sealed captains. */
 export const sealsPda = (room: PublicKey) => find([text.encode("seals"), room.toBytes()]);
 
+/** Exists once somebody has claimed `name`. */
+export const namePda = (name: string) => find([text.encode("name"), text.encode(name)]);
+
+/** Holds the username of a wallet. */
+export const profilePda = (wallet: PublicKey) => find([text.encode("profile"), wallet.toBytes()]);
+
 /** The ER-local permission that hides an account on the TEE rollup. */
 export const permissionPda = (account: PublicKey) =>
   find([text.encode("permission:"), account.toBytes()], PERMISSION_PROGRAM_ID);

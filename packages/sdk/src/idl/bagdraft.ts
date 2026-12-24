@@ -151,6 +151,84 @@ export type Bagdraft = {
       ]
     },
     {
+      "name": "claimName",
+      "docs": [
+        "Base. Gives the player's wallet a username, once and for good."
+      ],
+      "discriminator": [
+        198,
+        183,
+        177,
+        101,
+        183,
+        218,
+        69,
+        237
+      ],
+      "accounts": [
+        {
+          "name": "player",
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "nameRecord",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  110,
+                  97,
+                  109,
+                  101
+                ]
+              },
+              {
+                "kind": "arg",
+                "path": "name"
+              }
+            ]
+          }
+        },
+        {
+          "name": "profile",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  112,
+                  114,
+                  111,
+                  102,
+                  105,
+                  108,
+                  101
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "player"
+              }
+            ]
+          }
+        },
+        {
+          "name": "systemProgram",
+          "address": "11111111111111111111111111111111"
+        }
+      ],
+      "args": [
+        {
+          "name": "name",
+          "type": "string"
+        }
+      ]
+    },
+    {
       "name": "createRoom",
       "docs": [
         "Base. Opens a room with the creator in seat 0."
@@ -1861,6 +1939,32 @@ export type Bagdraft = {
       ]
     },
     {
+      "name": "nameRecord",
+      "discriminator": [
+        254,
+        22,
+        17,
+        161,
+        229,
+        49,
+        238,
+        105
+      ]
+    },
+    {
+      "name": "profile",
+      "discriminator": [
+        184,
+        101,
+        165,
+        188,
+        95,
+        63,
+        127,
+        188
+      ]
+    },
+    {
       "name": "room",
       "discriminator": [
         156,
@@ -1992,6 +2096,16 @@ export type Bagdraft = {
       "code": 6020,
       "name": "overflow",
       "msg": "Arithmetic overflow"
+    },
+    {
+      "code": 6021,
+      "name": "invalidName",
+      "msg": "A username has 3 to 12 lowercase letters, numbers or underscores"
+    },
+    {
+      "code": 6022,
+      "name": "reservedName",
+      "msg": "This username is reserved"
     }
   ],
   "types": [
@@ -2092,6 +2206,38 @@ export type Bagdraft = {
           {
             "name": "tickIntervalSlots",
             "type": "u32"
+          }
+        ]
+      }
+    },
+    {
+      "name": "nameRecord",
+      "docs": [
+        "Marks a username as taken. Its address comes from the name, so a name can exist only once.",
+        "Lives on Solana only."
+      ],
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "owner",
+            "type": "pubkey"
+          }
+        ]
+      }
+    },
+    {
+      "name": "profile",
+      "docs": [
+        "The username of a wallet. Its address comes from the wallet, so a wallet can have only one.",
+        "Lives on Solana only."
+      ],
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "name",
+            "type": "string"
           }
         ]
       }

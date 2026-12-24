@@ -44,4 +44,8 @@ pub enum BagdraftError {
     AbortTooEarly,
     #[msg("Arithmetic overflow")]
     Overflow,
+    #[msg("A username has 3 to 12 lowercase letters, numbers or underscores")]
+    InvalidName,
+    #[msg("This username is reserved")]
+    ReservedName,
 }

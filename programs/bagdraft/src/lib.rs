@@ -42,6 +42,11 @@ pub mod bagdraft {
         instructions::update_config(ctx, params)
     }
 
+    /// Base. Gives the player's wallet a username, once and for good.
+    pub fn claim_name(ctx: Context<ClaimName>, name: String) -> Result<()> {
+        instructions::claim_name(ctx, name)
+    }
+
     /// Base. Opens a room with the creator in seat 0.
     pub fn create_room(ctx: Context<CreateRoom>, match_seconds: u32) -> Result<()> {
         instructions::create_room(ctx, match_seconds)

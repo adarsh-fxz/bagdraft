@@ -1,6 +1,6 @@
 use anchor_lang::prelude::*;
 
-use crate::constants::{EMPTY, PACK_SIZE, SEATS};
+use crate::constants::{EMPTY, MAX_NAME_LENGTH, PACK_SIZE, SEATS};
 
 /// Global settings and the house bank that funds bot seats. Lives on Solana only.
 #[account]
@@ -35,6 +35,23 @@ pub struct Seals {
     pub bump: u8,
     /// Pack slot each seat sealed as captain, `EMPTY` if none.
     pub captains: [u8; SEATS],
+}
+
+/// Marks a username as taken. Its address comes from the name, so a name can exist only once.
+/// Lives on Solana only.
+#[account]
+#[derive(InitSpace)]
+pub struct NameRecord {
+    pub owner: Pubkey,
+}
+
+/// The username of a wallet. Its address comes from the wallet, so a wallet can have only one.
+/// Lives on Solana only.
+#[account]
+#[derive(InitSpace)]
+pub struct Profile {
+    #[max_len(MAX_NAME_LENGTH)]
+    pub name: String,
 }
 
 #[derive(AnchorSerialize, AnchorDeserialize, Clone, Copy, PartialEq, Eq, Debug, InitSpace)]

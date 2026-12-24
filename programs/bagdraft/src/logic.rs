@@ -5,7 +5,8 @@ use solana_sha256_hasher::hashv;
 
 use crate::catalog::{TIER_COUNT, TIER_SIZE};
 use crate::constants::{
-    BPS, EMPTY, PACK_PER_TIER, PACK_SIZE, RUNNER_UP_SHARE_BPS, SCORE_SCALE, SEATS, WINNER_SHARE_BPS,
+    BOT_PREFIX, BPS, EMPTY, MAX_NAME_LENGTH, MIN_NAME_LENGTH, PACK_PER_TIER, PACK_SIZE,
+    RESERVED_NAMES, RUNNER_UP_SHARE_BPS, SCORE_SCALE, SEATS, WINNER_SHARE_BPS,
 };
 
 /// Deterministic stream of numbers derived from a VRF output.
@@ -202,6 +203,20 @@ pub fn payouts(pot: u64) -> Option<(u64, u64, u64)> {
     Some((winner, runner_up, house))
 }
 
+/// Whether a username has the right length and only `a-z`, `0-9` and `_`. One spelling per
+/// name and no look-alike letters, so that two names never read the same.
+pub fn is_well_formed_name(name: &str) -> bool {
+    (MIN_NAME_LENGTH..=MAX_NAME_LENGTH).contains(&name.len())
+        && name
+            .bytes()
+            .all(|byte| matches!(byte, b'a'..=b'z' | b'0'..=b'9' | b'_'))
+}
+
+/// Whether a username could pass for a bot, for the viewer's own seat or for the game.
+pub fn is_reserved_name(name: &str) -> bool {
+    name.starts_with(BOT_PREFIX) || RESERVED_NAMES.contains(&name)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -352,6 +367,36 @@ mod tests {
         assert_eq!(rank(&[5, 9, 1, 9, 0, -3], &order), (3, 1));
         assert_eq!(rank(&[0; SEATS], &order), (5, 4));
         assert_eq!(rank(&[7, 1, 1, 1, 1, 1], &order), (0, 5));
+    }
+
+    #[test]
+    fn names_are_short_and_have_one_spelling() {
+        for name in ["ada", "santa_24", "0123456789ab", "___"] {
+            assert!(is_well_formed_name(name), "{name}");
+        }
+        for name in [
+            "",
+            "ab",
+            "0123456789abc",
+            "Santa",
+            "jo e",
+            "a-b",
+            "zoë",
+            "bob\n",
+            "аda",
+        ] {
+            assert!(!is_well_formed_name(name), "{name}");
+        }
+    }
+
+    #[test]
+    fn names_cannot_pass_for_someone_else() {
+        for name in ["bot", "bot1", "bot_2", "you", "guest", "bagdraft"] {
+            assert!(is_reserved_name(name), "{name}");
+        }
+        for name in ["robot", "youssef", "guest_1", "santa"] {
+            assert!(!is_reserved_name(name), "{name}");
+        }
     }
 
     #[test]

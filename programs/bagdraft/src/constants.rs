@@ -7,6 +7,16 @@ pub const HOUSE_SEED: &[u8] = b"house";
 pub const ROOM_SEED: &[u8] = b"room";
 pub const VAULT_SEED: &[u8] = b"vault";
 pub const SEALS_SEED: &[u8] = b"seals";
+pub const NAME_SEED: &[u8] = b"name";
+pub const PROFILE_SEED: &[u8] = b"profile";
+
+/// Usernames are short enough for the label of a sled.
+pub const MIN_NAME_LENGTH: usize = 3;
+pub const MAX_NAME_LENGTH: usize = 12;
+/// The app labels bot seats "Bot 1" to "Bot 5", so no player may look like one.
+pub const BOT_PREFIX: &str = "bot";
+/// Other words the app uses for a seat or for itself.
+pub const RESERVED_NAMES: [&str; 3] = ["you", "guest", "bagdraft"];
 
 /// Players per room.
 pub const SEATS: usize = 6;

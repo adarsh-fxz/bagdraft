@@ -97,13 +97,14 @@ left behind.
 
 ## What Solana does
 
-| Job                | Where                                                                                 | Why it belongs on Solana                                                                              |
-| ------------------ | ------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
-| Seats and buy-ins  | [`lobby.rs`](programs/bagdraft/src/instructions/lobby.rs)                             | Joining moves money, so it settles on the base layer with the buy-in in the same transaction          |
-| The room vault     | A token account owned by the room's PDA                                               | It is **never delegated**. Nothing that happens on the rollup can touch it, only a payout or a refund |
-| Payouts            | `settle` in [`settle.rs`](programs/bagdraft/src/instructions/settle.rs)               | 70% to the winner, 25% to the runner-up, the rest to the house. The three always add up to the vault  |
-| Refunds            | [`refund.rs`](programs/bagdraft/src/instructions/refund.rs)                           | A room that never fills, or whose deal never arrives, gives every buy-in back                         |
-| One popup per hour | `SessionTokenV2` from [session-keys](https://github.com/magicblock-labs/session-keys) | A wallet approves one key for an hour, and that key signs the picks                                   |
+| Job                | Where                                                                                 | Why it belongs on Solana                                                                                                   |
+| ------------------ | ------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
+| Seats and buy-ins  | [`lobby.rs`](programs/bagdraft/src/instructions/lobby.rs)                             | Joining moves money, so it settles on the base layer with the buy-in in the same transaction                               |
+| The room vault     | A token account owned by the room's PDA                                               | It is **never delegated**. Nothing that happens on the rollup can touch it, only a payout or a refund                      |
+| Payouts            | `settle` in [`settle.rs`](programs/bagdraft/src/instructions/settle.rs)               | 70% to the winner, 25% to the runner-up, the rest to the house. The three always add up to the vault                       |
+| Refunds            | [`refund.rs`](programs/bagdraft/src/instructions/refund.rs)                           | A room that never fills, or whose deal never arrives, gives every buy-in back                                              |
+| One popup per hour | `SessionTokenV2` from [session-keys](https://github.com/magicblock-labs/session-keys) | A wallet approves one key for an hour, and that key signs the picks                                                        |
+| Usernames          | `claim_name` in [`name.rs`](programs/bagdraft/src/instructions/name.rs)               | A connected wallet picks one name for good. The name and the wallet each lead to one account, so neither can be used twice |
 
 ## What MagicBlock does
 

@@ -9,8 +9,9 @@ export default function SiteLayout({ children }: { children: ReactNode }) {
     <div className="site-night min-h-dvh">
       <SiteHeader />
       {children}
+      {/* In the corner as on the landing page, once the window has room beside the content. */}
       <footer className="mx-auto flex max-w-6xl justify-end px-5 pb-8">
-        <XLink />
+        <XLink className="xl:fixed xl:right-6 xl:bottom-8 xl:z-10 2xl:right-10" />
       </footer>
     </div>
   );

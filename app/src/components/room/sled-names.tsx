@@ -51,8 +51,10 @@ export function SledNames({ game }: { game: Game }) {
                 seat === game.onClock ? "bg-gold" : ""
               }`}
             >
-              <span className={taken ? "" : "opacity-60"}>{taken?.name ?? "Free sled"}</span>
-              <span className="ml-auto flex gap-0.75">
+              <span className={`mr-1 truncate ${taken ? "" : "opacity-60"}`}>
+                {taken?.name ?? "Free sled"}
+              </span>
+              <span className="ml-auto flex shrink-0 gap-0.75">
                 {Array.from({ length: ROUNDS }, (_, round) => {
                   const token = game.pack?.[taken?.slots[round] ?? EMPTY];
                   return (

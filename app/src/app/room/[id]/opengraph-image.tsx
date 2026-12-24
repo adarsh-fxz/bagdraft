@@ -11,8 +11,9 @@ import { OG_SIZE } from "@/components/og/card";
 import { inviteCard } from "@/components/og/invite-card";
 import { resultCard } from "@/components/og/result-card";
 import { baseConnection, client } from "@/lib/chain";
-import { duration, usd } from "@/lib/format";
-import { finalRanking, isOver, viewRoom } from "@/lib/game";
+import { NO_NAMES, duration, usd } from "@/lib/format";
+import { finalRanking, isOver, playersIn, viewRoom } from "@/lib/game";
+import { fetchNames } from "@/lib/names";
 
 export const alt = "A BAGDRAFT room: its result, or an invitation to race in it";
 export const size = OG_SIZE;
@@ -65,7 +66,8 @@ export default async function Image({ params }: { params: Promise<{ id: string }
   }
 
   const { account } = room;
-  const { seats } = viewRoom(room, null);
+  const names = await fetchNames(playersIn([account])).catch(() => NO_NAMES);
+  const { seats } = viewRoom(room, null, names);
   const split = payouts(account);
   const prizes = [usd(split.winner), usd(split.runnerUp)];
   return resultCard({

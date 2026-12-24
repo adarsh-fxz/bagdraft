@@ -47,6 +47,15 @@ export function shortKey(key: { toBase58(): string }): string {
   return `${text.slice(0, 4)}…${text.slice(-4)}`;
 }
 
+/** Usernames by wallet address: null for a wallet without one, missing while not read yet. */
+export type Names = ReadonlyMap<string, string | null>;
+
+export const NO_NAMES: Names = new Map();
+
+/** The username of a wallet, or its short address. */
+export const playerName = (wallet: { toBase58(): string }, names: Names) =>
+  names.get(wallet.toBase58()) ?? shortKey(wallet);
+
 /** Seconds as m:ss. */
 export function clock(seconds: number): string {
   const s = Math.max(0, Math.ceil(seconds));

@@ -154,7 +154,7 @@ export function DraftScreen(props: DraftScreenProps) {
               }`}
             >
               <Face seat={seat} size={9} />
-              {game.seats[seat]!.name}
+              <span className="truncate">{game.seats[seat]!.name}</span>
               {index === 0 && <span className="ml-auto text-sm font-medium text-mute">now</span>}
             </li>
           ))}

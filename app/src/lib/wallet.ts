@@ -11,7 +11,7 @@ import type { Wallet, WalletAccount } from "@wallet-standard/base";
 import { create } from "zustand";
 
 import { baseConnection, sendBase } from "./chain";
-import { PlayerError } from "./errors";
+import { PlayerError, isDeclined } from "./errors";
 import { SOL_NEEDS, requestFunds } from "./funds";
 import { useRollup } from "./rollup";
 import {
@@ -160,9 +160,7 @@ async function openSession({ wallet, account }: Linked): Promise<Player> {
 }
 
 const describe = (cause: unknown) =>
-  cause instanceof Error && /reject|cancel|denied/i.test(cause.message)
-    ? "Wallet request declined."
-    : "Could not link the wallet. Try again.";
+  isDeclined(cause) ? "Wallet request declined." : "Could not link the wallet. Try again.";
 
 let stopWatching: (() => void) | null = null;
 

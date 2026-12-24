@@ -13,9 +13,15 @@ const sol = (amount: number) => Math.round(amount * LAMPORTS_PER_SOL);
 export const SOL_NEEDS = {
   /** A room against bots costs 0.0097 SOL in rent and fees. The grant covers two. */
   play: { floor: sol(0.0101), grant: sol(0.02) },
-  /** Opening a session takes another 0.0108 SOL from a connected wallet, before any room. */
-  session: { floor: sol(0.021), grant: sol(0.031) },
+  /**
+   * Opening a session takes another 0.0108 SOL from a connected wallet, before any room, and
+   * the grant leaves 0.001 for claiming a username.
+   */
+  session: { floor: sol(0.021), grant: sol(0.032) },
 } as const;
+
+/** A username costs 0.0008 SOL in rent. The wallet has to keep a little to stay open itself. */
+export const NAME_FLOOR = sol(0.002);
 
 export type Purpose = keyof typeof SOL_NEEDS;
 

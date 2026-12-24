@@ -18,13 +18,11 @@ import {
 } from "@bagdraft/sdk";
 import type { PublicKey } from "@solana/web3.js";
 
-import { shortKey } from "./format";
+import { NO_NAMES, type Names, playerName } from "./format";
 
 export interface GameSeat {
   index: number;
   name: string;
-  /** The name where space is tight: a wallet is only its first characters. */
-  tightName: string;
   bot: boolean;
   mine: boolean;
   /** Pack slots this seat has drafted, in pick order. */
@@ -57,10 +55,21 @@ export interface Game {
   pot: bigint;
 }
 
-/** "You", "Bot 2", or a short wallet address. */
-function seatName(room: RoomAccount, seat: number, me: number | null): string {
+/** The wallets that hold seats in these rooms, each once. */
+export function playersIn(rooms: readonly RoomAccount[]): PublicKey[] {
+  const players = new Map<string, PublicKey>();
+  for (const room of rooms) {
+    for (let seat = 0; seat < room.seatCount; seat++) {
+      if (!isBot(room, seat)) players.set(room.seats[seat]!.toBase58(), room.seats[seat]!);
+    }
+  }
+  return [...players.values()];
+}
+
+/** "You", "Bot 2", a username, or the short address of a wallet without one. */
+function seatName(room: RoomAccount, seat: number, me: number | null, names: Names): string {
   if (seat === me) return "You";
-  if (!isBot(room, seat)) return shortKey(room.seats[seat]!);
+  if (!isBot(room, seat)) return playerName(room.seats[seat]!, names);
   let ordinal = 0;
   for (let index = 0; index <= seat; index++) if (isBot(room, index)) ordinal++;
   return `Bot ${ordinal}`;
@@ -69,6 +78,7 @@ function seatName(room: RoomAccount, seat: number, me: number | null): string {
 export function viewRoom(
   { id, account }: Pick<RoomSnapshot, "id" | "account">,
   viewer: PublicKey | null,
+  names: Names = NO_NAMES,
 ): Game {
   const me = viewer && seatOf(account, viewer);
   const onClock = seatOnClock(account);
@@ -80,8 +90,7 @@ export function viewRoom(
     onClock,
     seats: Array.from({ length: account.seatCount }, (_, index) => ({
       index,
-      name: seatName(account, index, me),
-      tightName: seatName(account, index, me).replace(/….*/, "…"),
+      name: seatName(account, index, me, names),
       bot: isBot(account, index),
       mine: index === me,
       slots: seatSlots(account, index),

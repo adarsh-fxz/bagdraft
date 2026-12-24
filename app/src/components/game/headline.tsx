@@ -20,7 +20,7 @@ export function Headline({ children, note, countdown }: HeadlineProps) {
       <div className="flex items-center gap-3.5 portrait:gap-2.5">
         <h1
           aria-live="polite"
-          className="font-display text-4xl leading-11! font-extrabold portrait:text-3xl portrait:leading-8!"
+          className="text-center font-display text-4xl leading-11! font-extrabold portrait:text-3xl portrait:leading-8!"
         >
           {children}
         </h1>

@@ -12,6 +12,7 @@ import { type Balances, SOL_NEEDS, ensureFunds, requestFunds } from "@/lib/funds
 import { type Player, SESSION_SECONDS, useWallet } from "@/lib/wallet";
 
 import { ConnectOptions } from "./connect-options";
+import { UsernameForm } from "./username-form";
 
 const TEXT_BUTTON =
   "text-mute underline decoration-line underline-offset-4 hover:text-chalk disabled:no-underline";
@@ -20,6 +21,8 @@ const NO_FUNDS = "The test funds did not arrive. Try again.";
 interface WalletMenuProps {
   id: string;
   player: Player | null;
+  /** Null for a connected wallet that can still pick one. */
+  username: string | null | undefined;
   balances: Balances | null;
   expired: boolean;
   now: number;
@@ -30,7 +33,9 @@ interface WalletMenuProps {
   onClose: () => void;
 }
 
-export function WalletMenu({ id, player, balances, refresh, ...rest }: WalletMenuProps) {
+export function WalletMenu(props: WalletMenuProps) {
+  const { id, player, username, balances, refresh, ...rest } = props;
+  const linked = useWallet((state) => state.linked);
   const { busy, error, run } = useAction<"fund">();
   const latestRefresh = useRef(refresh);
   useEffect(() => {
@@ -66,7 +71,10 @@ export function WalletMenu({ id, player, balances, refresh, ...rest }: WalletMen
     >
       {player ? (
         <>
-          <Connected player={player} {...rest} />
+          <Connected player={player} username={username} {...rest} />
+          {linked && username === null && (
+            <UsernameForm player={player} walletName={linked.wallet.name} />
+          )}
           <Funds
             owner={player}
             balances={balances}
@@ -89,11 +97,12 @@ export function WalletMenu({ id, player, balances, refresh, ...rest }: WalletMen
   );
 }
 
-type ConnectedProps = Pick<WalletMenuProps, "expired" | "now" | "playing" | "onClose"> & {
-  player: Player;
-};
+type ConnectedProps = Pick<
+  WalletMenuProps,
+  "username" | "expired" | "now" | "playing" | "onClose"
+> & { player: Player };
 
-function Connected({ player, expired, now, playing, onClose }: ConnectedProps) {
+function Connected({ player, username, expired, now, playing, onClose }: ConnectedProps) {
   const { linked, status, error, renew, disconnect } = useWallet();
   const secondsLeft = Math.min(SESSION_SECONDS, (player.sessionEnds ?? now) - now);
   const minutesLeft = Math.max(1, Math.ceil(secondsLeft / 60));
@@ -102,14 +111,20 @@ function Connected({ player, expired, now, playing, onClose }: ConnectedProps) {
     <>
       <div className="flex items-center gap-3">
         {linked ? (
-          <img src={linked.wallet.icon} alt="" className="size-9 rounded-lg" />
+          <img
+            src={linked.wallet.icon}
+            alt={username ? linked.wallet.name : ""}
+            className="size-9 rounded-lg"
+          />
         ) : (
           <span className="grid size-9 place-items-center rounded-lg bg-board-raised">
             <PersonIcon />
           </span>
         )}
         <div>
-          <p className="text-base font-bold">{linked ? linked.wallet.name : "Guest wallet"}</p>
+          <p className="text-base font-bold">
+            {linked ? (username ?? linked.wallet.name) : "Guest wallet"}
+          </p>
           <p className="text-mute">
             {!linked
               ? "Temporary, kept in this browser"

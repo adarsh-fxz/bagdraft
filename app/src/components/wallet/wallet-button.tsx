@@ -1,10 +1,11 @@
 "use client";
 
-import { useCallback, useEffect, useId, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 
 import { PersonIcon } from "@/components/ui/icons";
 import { useBalances } from "@/hooks/use-balances";
 import { useDismiss } from "@/hooks/use-dismiss";
+import { useNames } from "@/hooks/use-names";
 import { useNow } from "@/hooks/use-now";
 import { useAskingPlayer } from "@/lib/ask-player";
 import { shortKey, usd } from "@/lib/format";
@@ -20,10 +21,11 @@ interface WalletButtonProps {
   short?: boolean;
 }
 
-/** "Connect wallet", and once connected the wallet's address. Opens the wallet menu. */
+/** "Connect wallet", and once connected who is playing. Opens the wallet menu. */
 export function WalletButton({ playing = false, short = false }: WalletButtonProps) {
   const { player, ready, status, error, load } = useWallet();
   const { balances, refresh } = useBalances(player?.authority ?? null);
+  const username = useUsername(player);
   const now = useNow(15_000);
   const [open, setOpen] = useState(false);
   const area = useRef<HTMLDivElement>(null);
@@ -57,7 +59,7 @@ export function WalletButton({ playing = false, short = false }: WalletButtonPro
         ) : expired ? (
           "Renew session"
         ) : player ? (
-          <Identity player={player} balances={balances} short={short} />
+          <Identity player={player} username={username} balances={balances} short={short} />
         ) : (
           <span>
             Connect<span className="portrait:hidden"> wallet</span>
@@ -68,6 +70,7 @@ export function WalletButton({ playing = false, short = false }: WalletButtonPro
         <WalletMenu
           id={menuId}
           player={player}
+          username={username}
           balances={balances}
           expired={expired}
           now={now}
@@ -80,16 +83,24 @@ export function WalletButton({ playing = false, short = false }: WalletButtonPro
   );
 }
 
+/** The connected wallet's username, null if it has none, undefined while that is unknown. */
+function useUsername(player: Player | null): string | null | undefined {
+  const wallet = player?.kind === "wallet" ? player.authority : null;
+  const names = useNames(useMemo(() => (wallet ? [wallet] : []), [wallet]));
+  return wallet ? names.get(wallet.toBase58()) : undefined;
+}
+
 interface IdentityProps {
   player: Player;
+  username: string | null | undefined;
   balances: Balances | null;
   short: boolean;
 }
 
-/** Who is connected. A phone or a small window has room for either the name or the address. */
-function Identity({ player, balances, short }: IdentityProps) {
+/** Who is connected. A phone or a small window has room for one of the two parts. */
+function Identity({ player, username, balances, short }: IdentityProps) {
   const linked = useWallet((state) => state.linked);
-  const name = linked ? (balances ? usd(balances.tokens) : "…") : "Guest";
+  const kind = linked ? (balances ? usd(balances.tokens) : "…") : "Guest";
 
   return (
     <>
@@ -99,12 +110,14 @@ function Identity({ player, balances, short }: IdentityProps) {
         <PersonIcon className={`size-4.5 ${short ? "portrait:hidden" : ""}`} />
       )}
       <span className={`tabular not-portrait:max-[52rem]:hidden ${short ? "" : "portrait:hidden"}`}>
-        {name}
+        {kind}
       </span>
       <span
-        className={`font-medium text-mute ${short ? "portrait:hidden" : "portrait:text-chalk"}`}
+        className={`font-medium ${short ? "portrait:hidden" : "portrait:text-chalk"} ${
+          username ? "text-chalk" : username === null ? "text-gold!" : "text-mute"
+        }`}
       >
-        {shortKey(player.authority)}
+        {username ?? (username === null ? "Pick a username" : shortKey(player.authority))}
       </span>
     </>
   );

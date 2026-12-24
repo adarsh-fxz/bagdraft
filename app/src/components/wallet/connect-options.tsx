@@ -26,7 +26,8 @@ export function ConnectOptions({ onGuest }: { onGuest: () => void }) {
         </span>
       </button>
       <p className="mt-5 text-sm text-pretty text-mute">
-        Or use your own. It approves once, then you play for an hour without popups.
+        Or use your own and pick a username. The wallet approves once, then you play for an hour
+        without popups.
       </p>
       <ul className="mt-3 flex flex-col gap-2">
         {wallets.map((wallet) => (

@@ -4,15 +4,17 @@ import { SEATS, payouts, toBigInt } from "@bagdraft/sdk";
 import type { PublicKey } from "@solana/web3.js";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { useMemo } from "react";
 
 import { Button, buttonStyle } from "@/components/ui/button";
 import { Face } from "@/components/ui/sprites";
 import { useAction } from "@/hooks/use-action";
+import { useNames } from "@/hooks/use-names";
 import { useNow } from "@/hooks/use-now";
 import { useRecentRooms } from "@/hooks/use-recent-rooms";
 import { askForPlayer } from "@/lib/ask-player";
-import { ago, duration, ordinal, pct, trend, usd } from "@/lib/format";
-import { type Game, finalRanking, viewRoom } from "@/lib/game";
+import { type Names, ago, duration, ordinal, pct, trend, usd } from "@/lib/format";
+import { type Game, finalRanking, playersIn, viewRoom } from "@/lib/game";
 import type { Listing } from "@/lib/recent-rooms";
 import { joinRoom } from "@/lib/rooms";
 import { useWallet } from "@/lib/wallet";
@@ -39,6 +41,9 @@ const isWaiting = ({ state, account }: Listing) => state === "open" && account.s
 export function RoomList() {
   const { rooms, failed } = useRecentRooms();
   const player = useWallet((state) => state.player);
+  const names = useNames(
+    useMemo(() => playersIn((rooms ?? []).map(({ account }) => account)), [rooms]),
+  );
   const now = useNow(15_000);
   const router = useRouter();
   const { busy, error, run } = useAction<string>();
@@ -77,6 +82,7 @@ export function RoomList() {
             key={room.id.toString()}
             room={room}
             viewer={player?.authority ?? null}
+            names={names}
             now={now}
             joining={busy === room.id.toString()}
             disabled={busy !== null}
@@ -91,6 +97,7 @@ export function RoomList() {
 interface RoomRowProps {
   room: Listing;
   viewer: PublicKey | null;
+  names: Names;
   /** Unix seconds. */
   now: number;
   joining: boolean;
@@ -98,9 +105,9 @@ interface RoomRowProps {
   onJoin: () => void;
 }
 
-function RoomRow({ room, viewer, now, joining, disabled, onJoin }: RoomRowProps) {
+function RoomRow({ room, viewer, names, now, joining, disabled, onJoin }: RoomRowProps) {
   const { id, state, account } = room;
-  const game = viewRoom(room, viewer);
+  const game = viewRoom(room, viewer, names);
   const seated = game.me !== null;
   const waiting = isWaiting(room);
   const finished = state === "settled" || state === "ended";

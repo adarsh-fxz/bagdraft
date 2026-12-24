@@ -204,7 +204,6 @@ describe("sharing a result", () => {
   const seats = ["You", "Bot 1", "Bot 2"].map((name, index) => ({
     index,
     name,
-    tightName: name,
     bot: index > 0,
     mine: index === 0,
     slots: [],
@@ -257,11 +256,10 @@ describe("the scene", () => {
     id: 1n,
     state: "drafting",
     seats: [
-      { index: 0, name: "You", tightName: "You", bot: false, mine: true, slots: [], captain: null },
+      { index: 0, name: "You", bot: false, mine: true, slots: [], captain: null },
       {
         index: 1,
         name: "Bot 1",
-        tightName: "Bot 1",
         bot: true,
         mine: false,
         slots: [],

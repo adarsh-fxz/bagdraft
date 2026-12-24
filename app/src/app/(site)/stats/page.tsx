@@ -3,7 +3,9 @@ import type { Metadata } from "next";
 import Link from "next/link";
 
 import { FIRST_ROOM, client } from "@/lib/chain";
-import { duration, shortKey, usd } from "@/lib/format";
+import { NO_NAMES, duration, playerName, usd } from "@/lib/format";
+import { playersIn } from "@/lib/game";
+import { fetchNames } from "@/lib/names";
 
 export const revalidate = 30;
 
@@ -36,6 +38,9 @@ export default async function StatsPage() {
   const rooms = await client.listRooms().catch(() => []);
   const { finished, players, humanSeats, volume, paidOut } = summarize(rooms);
   const recent = [...finished].sort((a, b) => Number(b.id - a.id)).slice(0, 10);
+  const names = await fetchNames(playersIn(recent.map(({ account }) => account))).catch(
+    () => NO_NAMES,
+  );
 
   const figures = [
     { label: "Rooms played", value: finished.length.toLocaleString("en-US") },
@@ -70,7 +75,7 @@ export default async function StatsPage() {
           {recent.map(({ id, account }) => {
             const winner = isBot(account, account.winner)
               ? "A house bot"
-              : shortKey(account.seats[account.winner]!);
+              : playerName(account.seats[account.winner]!, names);
             return (
               <li key={id.toString()} className="flex items-center gap-6 py-4">
                 <span className="tabular w-24 text-lg font-bold">Room {id.toString()}</span>

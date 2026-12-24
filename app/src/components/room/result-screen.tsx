@@ -10,7 +10,7 @@ import { Face, Ornament } from "@/components/ui/sprites";
 import { useCardAhead } from "@/hooks/use-card-ahead";
 import { explorerAccount } from "@/lib/chain";
 import { ordinal, pct, trend, usd } from "@/lib/format";
-import { type Game, type GameSeat, finalRanking } from "@/lib/game";
+import { type Game, finalRanking } from "@/lib/game";
 import { shareText } from "@/lib/share";
 
 import { ShareDialog } from "./share-dialog";
@@ -23,9 +23,6 @@ interface ResultScreenProps {
 
 const hex = (bytes: readonly number[]) =>
   bytes.map((byte) => byte.toString(16).padStart(2, "0")).join("");
-
-const wins = (seat: GameSeat, amount: string) =>
-  seat.mine ? `You win ${amount}` : `${seat.name} wins ${amount}`;
 
 /** The winner, everyone's unwrapped captain, and what each place was paid. */
 export function ResultScreen({ room, game, pack }: ResultScreenProps) {
@@ -43,8 +40,12 @@ export function ResultScreen({ room, game, pack }: ResultScreenProps) {
 
   return (
     <section className="absolute top-27 right-10 mr-(--reach) w-145 rounded-2xl bg-board p-8 pb-6 shadow-panel transition duration-500 ease-out starting:translate-y-10 starting:opacity-0 portrait:inset-x-3 portrait:top-115 portrait:w-auto portrait:p-4 portrait:pb-3">
-      <h1 className="font-display text-5xl font-extrabold portrait:text-2xl">
-        {wins(winner, prizes[0]!)}
+      {/* A phone has room for one line, so there a long name is cut short. */}
+      <h1 className="font-display text-5xl font-extrabold wrap-break-word portrait:flex portrait:text-2xl">
+        <span className="portrait:truncate">{winner.name}</span>
+        <span className="portrait:whitespace-pre">
+          {` ${winner.mine ? "win" : "wins"} ${prizes[0]}`}
+        </span>
       </h1>
       <p className="mt-2.5 mb-4 text-lg text-mute portrait:mt-1 portrait:mb-2 portrait:text-sm">
         {game.me !== null && !winner.mine && `You came ${ordinal(order.indexOf(game.me) + 1)}. `}
@@ -64,8 +65,8 @@ export function ResultScreen({ room, game, pack }: ResultScreenProps) {
             >
               <span className="tabular w-4.5 text-mute portrait:w-2.5">{place + 1}</span>
               <Face seat={index} size={10} className="portrait:size-6.5!" />
-              <span className="whitespace-nowrap">{seat.name}</span>
-              <ul className="ml-auto flex items-center gap-1.5 portrait:gap-0.5">
+              <span className="truncate">{seat.name}</span>
+              <ul className="ml-auto flex shrink-0 items-center gap-1.5 portrait:gap-0.5">
                 {seat.slots.map((slot) => {
                   const captain = slot === seat.captain;
                   const { symbol } = catalogToken(pack[slot]!);
@@ -92,10 +93,12 @@ export function ResultScreen({ room, game, pack }: ResultScreenProps) {
                   );
                 })}
               </ul>
-              <span className={`tabular w-21 text-right font-bold portrait:w-14 ${trend(score)}`}>
+              <span
+                className={`tabular w-21 shrink-0 text-right font-bold portrait:w-14 ${trend(score)}`}
+              >
                 {pct(score)}
               </span>
-              <span className="tabular w-12 text-right font-extrabold text-gold portrait:w-7.5">
+              <span className="tabular w-12 shrink-0 text-right font-extrabold text-gold portrait:w-7.5">
                 {prizes[place] ?? ""}
               </span>
             </li>

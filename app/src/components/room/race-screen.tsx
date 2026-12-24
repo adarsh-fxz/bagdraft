@@ -87,12 +87,11 @@ export function RaceScreen(props: RaceScreenProps) {
         />
         <ol className="flex flex-1 flex-col border-t border-line pt-2 portrait:grid portrait:grid-cols-2 portrait:gap-x-1.5 portrait:pt-1">
           {order.map((seat, index) => (
-            <li key={seat} className="flex flex-1">
+            <li key={seat} className="flex min-w-0 flex-1">
               <SeatRow
                 seat={seat}
                 place={index + 1}
                 name={game.seats[seat]!.name}
-                tightName={game.seats[seat]!.tightName}
                 captain={captainOf(seat)}
                 total={totals?.[seat] ?? null}
                 mine={seat === me}
@@ -141,7 +140,6 @@ interface SeatRowProps {
   seat: number;
   place: number;
   name: string;
-  tightName: string;
   /** Catalog index of the seat's captain. */
   captain: number | null;
   total: number | null;
@@ -154,20 +152,23 @@ const ROW =
   "flex min-h-11 w-full items-center gap-3 rounded-lg px-2 text-left text-base font-semibold portrait:gap-1.5 portrait:px-1.5 portrait:text-sm";
 
 function SeatRow(props: SeatRowProps) {
-  const { seat, place, name, tightName, captain, total, mine, canThrow, onThrow } = props;
+  const { seat, place, name, captain, total, mine, canThrow, onThrow } = props;
   const symbol = captain === null ? null : catalogToken(captain).symbol;
+  const score = <span className={trend(total ?? 0)}>{total === null ? "…" : pct(total)}</span>;
   const content: ReactNode = (
     <>
       <span className="tabular w-4 text-mute portrait:hidden">{place}</span>
       <Face seat={seat} size={9} className="portrait:size-7!" />
-      <span className="whitespace-nowrap portrait:hidden">{name}</span>
-      <span className="hidden whitespace-nowrap portrait:inline">{tightName}</span>
+      <span className="min-w-0 leading-tight">
+        <span className="block truncate">{name}</span>
+        <span className="tabular hidden font-bold portrait:block">{score}</span>
+      </span>
       {canThrow && (
-        <span className="ml-1 hidden text-xs font-medium text-mute group-hover:inline group-focus-visible:inline portrait:hidden!">
+        <span className="ml-1 hidden shrink-0 text-xs font-medium text-mute group-hover:inline group-focus-visible:inline portrait:hidden!">
           Throw snow
         </span>
       )}
-      <span className="ml-auto flex items-center gap-3 portrait:gap-2.5">
+      <span className="ml-auto flex shrink-0 items-center gap-3 portrait:gap-2.5">
         {captain !== null && (
           <span
             title={`${symbol} counts double`}
@@ -189,9 +190,7 @@ function SeatRow(props: SeatRowProps) {
             </span>
           </span>
         )}
-        <span className={`tabular font-bold ${trend(total ?? 0)}`}>
-          {total === null ? "…" : pct(total)}
-        </span>
+        <span className="tabular font-bold portrait:hidden">{score}</span>
       </span>
     </>
   );

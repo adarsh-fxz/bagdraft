@@ -13,6 +13,7 @@ import { buttonStyle } from "@/components/ui/button";
 import { useConfig } from "@/hooks/use-config";
 import { useDays } from "@/hooks/use-days";
 import { useDelayed } from "@/hooks/use-delayed";
+import { useNames } from "@/hooks/use-names";
 import { usePrices } from "@/hooks/use-prices";
 import { useRoom } from "@/hooks/use-room";
 import { useRoomDriver } from "@/hooks/use-room-driver";
@@ -20,7 +21,15 @@ import { useShownRoom } from "@/hooks/use-shown-room";
 import { chainNow } from "@/lib/clock";
 import { finishLeftRooms } from "@/lib/finish-rooms";
 import { usd } from "@/lib/format";
-import { type PendingPick, finalRanking, isOver, racePrices, viewRoom, withPick } from "@/lib/game";
+import {
+  type PendingPick,
+  finalRanking,
+  isOver,
+  playersIn,
+  racePrices,
+  viewRoom,
+  withPick,
+} from "@/lib/game";
 import type { Days } from "@/lib/market";
 import { useWallet } from "@/lib/wallet";
 import { Scene, type SceneHandle } from "@/scene/scene";
@@ -81,8 +90,14 @@ export function RoomScreen({ id, days: daysFromServer }: RoomScreenProps) {
   useRoomDriver(recorded, config, driver);
 
   const viewer = player?.authority ?? null;
-  const game = useMemo(() => room && viewRoom(room, viewer), [room, viewer]);
-  const latestGame = useMemo(() => latest && viewRoom(latest, viewer), [latest, viewer]);
+  const names = useNames(
+    useMemo(() => (recorded ? playersIn([recorded.account]) : []), [recorded]),
+  );
+  const game = useMemo(() => room && viewRoom(room, viewer, names), [room, viewer, names]);
+  const latestGame = useMemo(
+    () => latest && viewRoom(latest, viewer, names),
+    [latest, viewer, names],
+  );
   const live = game?.state === "live";
   const racing = latestGame?.state === "live";
   const over = isOver(latestGame?.state);

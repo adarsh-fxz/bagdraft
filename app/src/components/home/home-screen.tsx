@@ -5,6 +5,7 @@ import { useCallback, useState } from "react";
 
 import { TopBar } from "@/components/game/top-bar";
 import { Button, buttonStyle } from "@/components/ui/button";
+import { XLink } from "@/components/ui/x-link";
 import { useOpenRoom } from "@/hooks/use-open-room";
 import { PRIZES } from "@/lib/rooms";
 import { PORTRAIT_QUERY } from "@/scene/layout";
@@ -89,6 +90,7 @@ export function HomeScreen() {
         </section>
         {explaining && <HowPanel onClose={closeHow} />}
       </main>
+      <XLink className="absolute right-10 bottom-8 portrait:right-4 portrait:bottom-5" />
     </Scene>
   );
 }

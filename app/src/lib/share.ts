@@ -1,6 +1,9 @@
 import { duration, ordinal } from "./format";
 import type { Game } from "./game";
 
+/** The game's own account on X. */
+export const X_HANDLE = "playbagdraft";
+
 /** The picture of a room, the same one that X and chat apps show for its link. */
 export const cardPath = (roomId: bigint) => `/room/${roomId}/opengraph-image`;
 
